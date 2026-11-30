@@ -1,6 +1,7 @@
 package hu.unicon.szakdoga
 
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -12,6 +13,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -50,7 +52,10 @@ class SearchPDF : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         setContentView(R.layout.activity_search_pdf)
 
         val mainView = findViewById<View>(R.id.main)
@@ -58,6 +63,11 @@ class SearchPDF : AppCompatActivity() {
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
+        }
+
+        findViewById<View>(R.id.btnBack)?.setOnClickListener { finish() }
+        findViewById<View>(R.id.btnLocalPdf)?.setOnClickListener {
+            startActivity(Intent(this, PDFOpen::class.java))
         }
 
         loader = findViewById(R.id.loader)
@@ -202,6 +212,10 @@ class SearchPDF : AppCompatActivity() {
         val rootChip = Chip(this).apply {
             text = "📁 Gyökér"
             isCheckable = false
+            setChipBackgroundColorResource(R.color.surface_card)
+            setTextColor(getColor(R.color.accent_sku_text))
+            setChipStrokeColorResource(R.color.surface_card_stroke)
+            chipStrokeWidth = 2f
             setOnClickListener {
                 folderStack.clear()
                 currentFolderId = null
@@ -215,6 +229,10 @@ class SearchPDF : AppCompatActivity() {
             val chip = Chip(this).apply {
                 text = "› $folderName"
                 isCheckable = false
+                setChipBackgroundColorResource(R.color.surface_card)
+                setTextColor(getColor(R.color.text_primary))
+                setChipStrokeColorResource(R.color.surface_card_stroke)
+                chipStrokeWidth = 2f
                 setOnClickListener {
                     while (folderStack.size > i + 1) {
                         folderStack.removeAt(folderStack.size - 1)
