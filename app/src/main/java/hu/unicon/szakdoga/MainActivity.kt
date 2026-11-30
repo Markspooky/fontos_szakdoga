@@ -177,15 +177,19 @@ class MainActivity : AppCompatActivity() {
             .setView(container)
             .setPositiveButton("Mentés") { _, _ ->
                 val selectedMode = if (rbOracle.isChecked) DataSourceMode.ORACLE_REST else DataSourceMode.LOCAL_SQLITE
-                DataSourcePreferences.setMode(this, selectedMode)
-
                 if (selectedMode == DataSourceMode.ORACLE_REST) {
                     val newUrl = inputUrl.text.toString().trim()
-                    if (newUrl.isNotEmpty()) {
-                        ApiClient.setBaseUrl(this, newUrl)
+                    if (newUrl.isNotEmpty() && !ApiClient.setBaseUrl(this, newUrl)) {
+                        Toast.makeText(
+                            this,
+                            "Érvénytelen szerver URL! Példa: http://192.168.1.50:8080/api/",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        return@setPositiveButton
                     }
                 }
 
+                DataSourcePreferences.setMode(this, selectedMode)
                 RepositoryProvider.reset()
                 updateConfigButtonText()
                 Toast.makeText(this, "Adatforrás átállítva: ${selectedMode.displayName}", Toast.LENGTH_SHORT).show()

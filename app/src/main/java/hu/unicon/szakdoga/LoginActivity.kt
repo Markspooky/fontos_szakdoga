@@ -12,7 +12,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.button.MaterialButton
 import hu.unicon.szakdoga.api.UserSession
+import hu.unicon.szakdoga.data.SeedData
 import hu.unicon.szakdoga.model.User
+import hu.unicon.szakdoga.model.UserRole
 import hu.unicon.szakdoga.repository.RepositoryProvider
 
 class LoginActivity : AppCompatActivity() {
@@ -77,10 +79,11 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun createFallbackUser(username: String): User {
-        return when (username.lowercase()) {
-            "admin" -> User(1L, "admin", "Rendszergazda", "ADMIN")
-            "muszakvezeto", "muszi", "mueszi" -> User(2L, "muszakvezeto", "Kovács Péter Műszakvezető", "MUSZAKVEZETO")
-            else -> User(3L, "dolgozo", "Szabó János Dolgozó", "DOLGOZO")
+        SeedData.findUser(username)?.let { return it }
+        return when (UserRole.fromValue(username)) {
+            UserRole.ADMIN -> SeedData.findUser("admin")!!
+            UserRole.MUSZAKVEZETO -> SeedData.findUser("muszakvezeto")!!
+            UserRole.DOLGOZO -> SeedData.findUser("dolgozo")!!
         }
     }
 

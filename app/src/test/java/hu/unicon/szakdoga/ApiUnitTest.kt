@@ -6,6 +6,8 @@ import hu.unicon.szakdoga.model.Category
 import hu.unicon.szakdoga.model.Document
 import hu.unicon.szakdoga.model.Folder
 import hu.unicon.szakdoga.model.Material
+import hu.unicon.szakdoga.model.User
+import hu.unicon.szakdoga.model.UserRole
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -131,5 +133,24 @@ class ApiUnitTest {
         assertEquals("szabasminta_01.pdf", doc.fileName)
         assertEquals("/pdfs/2025/szabasminta_01.pdf", doc.storagePath)
         assertEquals(2048576L, doc.fileSize)
+    }
+
+    @Test
+    fun testUserJsonParsingAndRoleResolution() {
+        val json = """
+            {
+                "id": 2,
+                "username": "muszakvezeto",
+                "name": "Kovács Péter",
+                "role": "MUSZAKVEZETO"
+            }
+        """.trimIndent()
+
+        val user = gson.fromJson(json, User::class.java)
+
+        assertNotNull(user)
+        assertEquals(2L, user.id)
+        assertEquals(UserRole.MUSZAKVEZETO, user.userRole)
+        assertEquals("Műszakvezető", user.getRoleDisplayName())
     }
 }

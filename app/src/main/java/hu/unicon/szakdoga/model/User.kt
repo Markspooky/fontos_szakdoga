@@ -4,15 +4,14 @@ data class User(
     val id: Long,
     val username: String,
     val name: String,
+    /** Nyers szerepkör-szöveg (JSON / adatbázis kompatibilitás miatt marad String). */
     val role: String
 ) {
-    fun getRoleDisplayName(): String {
-        return when (role.uppercase()) {
-            "ADMIN" -> "Admin"
-            "MUSZI", "MUESZI" -> "Műszakvezető"
-            else -> "Dolgozó"
-        }
-    }
+    /** Típusbiztos szerepkör – minden jogosultsági döntés ezt használja. */
+    val userRole: UserRole
+        get() = UserRole.fromValue(role)
+
+    fun getRoleDisplayName(): String = userRole.displayName
 }
 
 data class LoginRequest(

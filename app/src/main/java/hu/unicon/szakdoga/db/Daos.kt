@@ -15,6 +15,9 @@ interface UserDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertAll(users: List<UserEntity>)
+
+    @Query("DELETE FROM users")
+    fun deleteAll()
 }
 
 @Dao
@@ -27,6 +30,9 @@ interface CategoryDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertAll(categories: List<CategoryEntity>)
+
+    @Query("DELETE FROM categories")
+    fun deleteAll()
 }
 
 @Dao
@@ -42,6 +48,9 @@ interface MaterialDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertAll(materials: List<MaterialEntity>)
+
+    @Query("DELETE FROM materials")
+    fun deleteAll()
 }
 
 @Dao
@@ -54,6 +63,9 @@ interface FolderDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertAll(folders: List<FolderEntity>)
+
+    @Query("DELETE FROM folders")
+    fun deleteAll()
 }
 
 @Dao
@@ -69,6 +81,9 @@ interface DocumentDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertAll(documents: List<DocumentEntity>)
+
+    @Query("DELETE FROM documents")
+    fun deleteAll()
 }
 
 @Dao
@@ -79,10 +94,14 @@ interface PerformanceMetricDao {
     @Query("SELECT * FROM performance_metrics ORDER BY timestamp DESC")
     fun getAllMetrics(): List<PerformanceMetricEntity>
 
-    @Query("SELECT AVG(durationMs) FROM performance_metrics WHERE operationType = :opType AND dataSourceMode = :mode AND isSuccess = 1")
+    /** Átlagos válaszidő ms-ban, tört pontossággal (a nanoszekundumos mezőből számolva). */
+    @Query("SELECT AVG(durationNs) / 1000000.0 FROM performance_metrics WHERE operationType = :opType AND dataSourceMode = :mode AND isSuccess = 1")
     fun getAverageDurationMs(opType: String, mode: String): Double?
 
-    @Query("SELECT AVG(durationMs) FROM performance_metrics WHERE (operationType = :opType1 OR operationType = :opType2) AND dataSourceMode = :mode AND isSuccess = 1")
+    @Query(
+        "SELECT AVG(durationNs) / 1000000.0 FROM performance_metrics " +
+            "WHERE (operationType = :opType1 OR operationType = :opType2) AND dataSourceMode = :mode AND isSuccess = 1"
+    )
     fun getAverageDurationForOpsMs(opType1: String, opType2: String, mode: String): Double?
 
     @Query("SELECT COUNT(*) FROM performance_metrics WHERE isSuccess = 1")
