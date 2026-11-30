@@ -3,20 +3,42 @@
 
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="primary">#6200EE</color>
-    <color name="primary_dark">#3700B3</color>
+
+    <!-- Native Material Dark Charcoal + Restrained Steel Blue -->
+    <color name="primary">#2F6FED</color>
+    <color name="primary_dark">#2256C4</color>
+    <color name="primary_light">#8BB4FF</color>
+
+    <color name="bg_dark_base">#121417</color>
+    <color name="surface_card">#1C1F24</color>
+    <color name="surface_card_elevated">#252930</color>
+    <color name="surface_card_stroke">#2C313A</color>
+    <color name="surface_dialog">#1B1E23</color>
+    <color name="surface_input">#16181D</color>
+
+    <color name="accent_sku_bg">#222B3B</color>
+    <color name="accent_sku_text">#9BC0FF</color>
+    <color name="accent_success">#34D399</color>
+    <color name="accent_warning">#FBBF24</color>
+    <color name="accent_danger">#F87171</color>
+    <color name="accent_danger_bg">#24F87171</color>
+
+    <color name="text_primary">#F3F4F6</color>
+    <color name="text_secondary">#9CA3AF</color>
+    <color name="text_muted">#D1D5DB</color>
+
+    <!-- Legacy aliases kept for compatibility -->
     <color name="lavender_light">#EDE7F6</color>
     <color name="light_grey">#F5F5F5</color>
     <color name="soft_blue">#E3F2FD</color>
-    <color name="dialogbackground">#E7E8D1</color>
+    <color name="dialogbackground">#1B1E23</color>
     <color name="btnbackground">#B85042</color>
-    <color name="background">#A7BEAE</color>
-    <color name="colorPrimary">#0f9d58</color>
-    <color name="colorPrimaryDark">#006d2d</color>
-    <color name="colorAccent">#55cf86</color>
+    <color name="background">#121417</color>
+    <color name="colorPrimary">#2F6FED</color>
+    <color name="colorPrimaryDark">#2256C4</color>
+    <color name="colorAccent">#8BB4FF</color>
 
-    <color name="textColor">@color/black</color>
-    <color name="backgroundColor">@color/white</color>
-
+    <color name="textColor">@color/text_primary</color>
+    <color name="backgroundColor">@color/bg_dark_base</color>
 
 </resources>

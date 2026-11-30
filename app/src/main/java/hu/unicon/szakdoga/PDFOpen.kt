@@ -2,10 +2,12 @@ package hu.unicon.szakdoga
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -42,7 +44,10 @@ class PDFOpen : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
 
         binding = PdfopenPageBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -58,6 +63,7 @@ class PDFOpen : AppCompatActivity() {
         documentTitle = intent.getStringExtra("PDF_TITLE")
 
         supportActionBar?.title = documentTitle ?: "PDF Megjelenítő"
+        binding.title.text = documentTitle ?: "PDF Megjelenítő"
 
         setupListeners()
 
@@ -68,6 +74,10 @@ class PDFOpen : AppCompatActivity() {
     }
 
     private fun setupListeners() {
+        binding.btnBack.setOnClickListener {
+            finish()
+        }
+
         binding.searchPdf.setOnClickListener {
             pdfSearch()
         }

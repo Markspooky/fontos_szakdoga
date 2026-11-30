@@ -1,5 +1,6 @@
 package hu.unicon.szakdoga
 
+import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -10,6 +11,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -25,6 +27,7 @@ class MaterialSearch : AppCompatActivity() {
     private var recyclerView: RecyclerView? = null
     private var loader: ProgressBar? = null
     private var emptyStateTextView: TextView? = null
+    private var resultCountTextView: TextView? = null
 
     private val materialAdapter = MaterialAdapter()
     private val searchHandler = Handler(Looper.getMainLooper())
@@ -32,7 +35,10 @@ class MaterialSearch : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         setContentView(R.layout.activity_material_search)
         
         val mainView = findViewById<View>(R.id.main)
@@ -42,10 +48,13 @@ class MaterialSearch : AppCompatActivity() {
             insets
         }
 
+        findViewById<View>(R.id.btnBack)?.setOnClickListener { finish() }
+
         searchEditText = findViewById(R.id.searchEditText)
         recyclerView = findViewById(R.id.materialsRecyclerView)
         loader = findViewById(R.id.loader)
         emptyStateTextView = findViewById(R.id.emptyStateTextView)
+        resultCountTextView = findViewById(R.id.resultCountTextView)
 
         recyclerView?.layoutManager = LinearLayoutManager(this)
         recyclerView?.adapter = materialAdapter
@@ -82,6 +91,7 @@ class MaterialSearch : AppCompatActivity() {
             loader?.visibility = View.GONE
             result.onSuccess { materials ->
                 materialAdapter.updateItems(materials)
+                resultCountTextView?.text = "${materials.size} találat"
                 if (materials.isEmpty()) {
                     emptyStateTextView?.visibility = View.VISIBLE
                     recyclerView?.visibility = View.GONE
