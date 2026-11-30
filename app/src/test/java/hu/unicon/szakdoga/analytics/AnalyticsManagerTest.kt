@@ -1,6 +1,6 @@
 package hu.unicon.szakdoga.analytics
 
-import hu.unicon.szakdoga.repository.DataSourceMode
+import hu.unicon.szakdoga.db.PerformanceMetricEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,33 +8,46 @@ import org.junit.Test
 class AnalyticsManagerTest {
 
     @Test
-    fun summaryDataStructure_storesAndCalculatesCorrectly() {
-        val summary = AnalyticsSummary(
-            totalOperations = 10,
-            successCount = 9,
-            failureCount = 1,
-            successRatePercent = 90.0,
-            avgMaterialOracleRestMs = 142.5,
-            avgMaterialLocalSqliteMs = 11.2,
-            avgDocumentOracleRestMs = 180.0,
-            avgDocumentLocalSqliteMs = 15.4
-        )
-
-        assertEquals(10, summary.totalOperations)
-        assertEquals(9, summary.successCount)
-        assertEquals(1, summary.failureCount)
-        assertEquals(90.0, summary.successRatePercent, 0.01)
-        assertEquals(142.5, summary.avgMaterialOracleRestMs, 0.01)
-        assertEquals(11.2, summary.avgMaterialLocalSqliteMs, 0.01)
-        assertTrue(summary.avgMaterialOracleRestMs > summary.avgMaterialLocalSqliteMs)
+    fun calculateSuccessRate_handlesZeroAndPartialCounts() {
+        assertEquals(0.0, AnalyticsManager.calculateSuccessRate(total = 0, success = 0), 0.001)
+        assertEquals(100.0, AnalyticsManager.calculateSuccessRate(total = 8, success = 8), 0.001)
+        assertEquals(75.0, AnalyticsManager.calculateSuccessRate(total = 4, success = 3), 0.001)
     }
 
     @Test
-    fun csvFormatHeader_matchesExpectedColumns() {
-        val header = "ID,Timestamp,Operation,DataSourceMode,DurationMs,IsSuccess,QueryText"
-        assertTrue(header.contains("ID"))
-        assertTrue(header.contains("Operation"))
-        assertTrue(header.contains("DataSourceMode"))
-        assertTrue(header.contains("DurationMs"))
+    fun buildCsv_includesDurationNsAndEscapesQuotesAndFormulas() {
+        val metrics = listOf(
+            PerformanceMetricEntity(
+                id = 1,
+                operationType = "SEARCH_MATERIAL",
+                dataSourceMode = "LOCAL_SQLITE",
+                durationMs = 12,
+                durationNs = 12_345_678L,
+                isSuccess = true,
+                queryText = "Gütermann \"120\"",
+                timestamp = 1700000000000L,
+            ),
+            PerformanceMetricEntity(
+                id = 2,
+                operationType = "SEARCH_MATERIAL",
+                dataSourceMode = "ORACLE_REST",
+                durationMs = 210,
+                durationNs = 210_000_000L,
+                isSuccess = true,
+                queryText = "=CMD|' /C calc'!A0",
+                timestamp = 1700000001000L,
+            ),
+        )
+
+        val csv = AnalyticsManager.buildCsv(metrics)
+        val lines = csv.trimEnd().lines()
+
+        assertEquals(AnalyticsManager.CSV_HEADER, lines[0])
+        assertEquals(
+            "1,1700000000000,SEARCH_MATERIAL,LOCAL_SQLITE,12,12345678,true,\"Gütermann \"\"120\"\"\"",
+            lines[1],
+        )
+        // Képletinjekció ('=') aposztróffal semlegesítve
+        assertTrue(lines[2].endsWith("\"'=CMD|' /C calc'!A0\""))
     }
 }

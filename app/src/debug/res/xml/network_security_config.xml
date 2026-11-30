@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Debug-only hálózati biztonsági konfiguráció:
+    Helyszíni vállalati LAN (pl. 192.168.x.x, 10.x.x.x) és fejlesztői mock szerverek teszteléséhez
+    engedélyezi a titkosítatlan HTTP (cleartext) forgalmat, valamint a felhasználó által telepített
+    belső vállalati CA tanúsítványokat. A release buildben ez a fájl nem része az APK-nak.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

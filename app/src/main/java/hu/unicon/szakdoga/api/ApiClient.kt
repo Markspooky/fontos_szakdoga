@@ -1,6 +1,7 @@
 package hu.unicon.szakdoga.api
 
 import android.content.Context
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -14,19 +15,29 @@ object ApiClient {
     private var retrofit: Retrofit? = null
     private var currentBaseUrl: String? = null
 
-    fun getBaseUrl(context: Context): String {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_BASE_URL, DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL
+    fun normalizeBaseUrl(rawUrl: String): String? {
+        val trimmed = rawUrl.trim()
+        if (trimmed.isEmpty()) return null
+
+        val withScheme = if (trimmed.contains("://")) trimmed else "http://$trimmed"
+        val withSlash = if (withScheme.endsWith("/")) withScheme else "$withScheme/"
+        val parsed = withSlash.toHttpUrlOrNull() ?: return null
+        if (parsed.scheme != "http" && parsed.scheme != "https") return null
+        return parsed.toString()
     }
 
-    fun setBaseUrl(context: Context, url: String) {
-        var formattedUrl = url.trim()
-        if (!formattedUrl.endsWith("/")) {
-            formattedUrl += "/"
-        }
+    fun getBaseUrl(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putString(KEY_BASE_URL, formattedUrl).apply()
+        val stored = prefs.getString(KEY_BASE_URL, DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL
+        return normalizeBaseUrl(stored) ?: DEFAULT_BASE_URL
+    }
+
+    fun setBaseUrl(context: Context, url: String): Boolean {
+        val normalized = normalizeBaseUrl(url) ?: return false
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_BASE_URL, normalized).apply()
         retrofit = null
+        return true
     }
 
     fun getService(context: Context): ApiService {
@@ -34,9 +45,9 @@ object ApiClient {
         if (retrofit == null || currentBaseUrl != baseUrl) {
             currentBaseUrl = baseUrl
             val okHttpClient = OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
-                .writeTimeout(60, TimeUnit.SECONDS)
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
                 .build()
 
             retrofit = Retrofit.Builder()

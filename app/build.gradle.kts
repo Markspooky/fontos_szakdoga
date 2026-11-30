@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         applicationId = "hu.unicon.szakdoga"
-        minSdk = 27
+        minSdk = 24
         targetSdk = 35
         versionCode = 3
         versionName = "1.5.0"

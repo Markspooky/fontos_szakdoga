@@ -3,6 +3,7 @@ package hu.unicon.szakdoga.api
 import android.content.Context
 import com.google.gson.Gson
 import hu.unicon.szakdoga.model.User
+import hu.unicon.szakdoga.model.UserRole
 
 object UserSession {
     private const val PREFS_NAME = "user_session_prefs"
@@ -36,6 +37,6 @@ object UserSession {
 
     fun isAdmin(context: Context): Boolean {
         val user = getUser(context) ?: return false
-        return user.role.equals("ADMIN", ignoreCase = true)
+        return user.userRole == UserRole.ADMIN
     }
 }

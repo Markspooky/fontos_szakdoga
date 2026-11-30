@@ -26,6 +26,7 @@ import hu.unicon.szakdoga.adapter.ExplorerItem
 import hu.unicon.szakdoga.model.Document
 import hu.unicon.szakdoga.model.Folder
 import hu.unicon.szakdoga.repository.RepositoryProvider
+import hu.unicon.szakdoga.util.SafeFiles
 import java.io.File
 import java.io.FileOutputStream
 
@@ -38,6 +39,7 @@ class SearchPDF : AppCompatActivity() {
 
     private var currentFolderId: Long? = null
     private val folderStack = mutableListOf<Pair<Long?, String>>()
+    private var activeLoadToken: Long = 0L
 
     private val currentFolders = mutableListOf<Folder>()
     private val currentDocuments = mutableListOf<Document>()
@@ -124,13 +126,14 @@ class SearchPDF : AppCompatActivity() {
 
         val repository = RepositoryProvider.getRepository(this)
         val targetFolderId = currentFolderId
+        val requestToken = ++activeLoadToken
 
         var foldersFetched = false
         var docsFetched = false
         var hasError = false
 
         fun checkAndDisplay() {
-            if (hasError) return
+            if (requestToken != activeLoadToken || hasError) return
             if (foldersFetched && docsFetched) {
                 loader?.visibility = View.GONE
                 displayCurrentDirectory()
@@ -139,6 +142,7 @@ class SearchPDF : AppCompatActivity() {
 
         // Parallel Request 1: Folders
         repository.getFolders(targetFolderId) { result ->
+            if (requestToken != activeLoadToken) return@getFolders
             result.onSuccess { folders ->
                 currentFolders.clear()
                 currentFolders.addAll(folders)
@@ -156,6 +160,7 @@ class SearchPDF : AppCompatActivity() {
 
         // Parallel Request 2: Documents
         repository.getDocuments(targetFolderId) { result ->
+            if (requestToken != activeLoadToken) return@getDocuments
             result.onSuccess { docs ->
                 currentDocuments.clear()
                 currentDocuments.addAll(docs)
@@ -230,7 +235,7 @@ class SearchPDF : AppCompatActivity() {
             result.onSuccess { responseBody ->
                 Thread {
                     try {
-                        val tempFile = File(cacheDir, doc.fileName)
+                        val tempFile = SafeFiles.pdfCacheFile(cacheDir, doc.id)
                         responseBody.byteStream().use { inputStream ->
                             FileOutputStream(tempFile).use { outputStream ->
                                 inputStream.copyTo(outputStream)

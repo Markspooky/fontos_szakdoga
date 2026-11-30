@@ -6,20 +6,27 @@ import org.junit.Test
 class DataSourcePreferencesTest {
 
     @Test
-    fun defaultMode_isOracleRest() {
-        val fakePrefs = FakeSharedPreferences()
-        val modeStr = fakePrefs.getString("data_source_mode", DataSourceMode.ORACLE_REST.name)
-        val mode = DataSourceMode.valueOf(modeStr!!)
-        assertEquals(DataSourceMode.ORACLE_REST, mode)
+    fun getMode_defaultsToOracleRest_whenUnset() {
+        val prefs = FakeSharedPreferences()
+        assertEquals(DataSourceMode.ORACLE_REST, DataSourcePreferences.getMode(prefs))
     }
 
     @Test
-    fun setMode_savesToSharedPreferences() {
-        val fakePrefs = FakeSharedPreferences()
-        fakePrefs.edit().putString("data_source_mode", DataSourceMode.LOCAL_SQLITE.name).apply()
+    fun setModeAndGetMode_roundTripsThroughProductionCode() {
+        val prefs = FakeSharedPreferences()
 
-        val savedModeStr = fakePrefs.getString("data_source_mode", null)
-        val savedMode = DataSourceMode.valueOf(savedModeStr!!)
-        assertEquals(DataSourceMode.LOCAL_SQLITE, savedMode)
+        DataSourcePreferences.setMode(prefs, DataSourceMode.LOCAL_SQLITE)
+        assertEquals(DataSourceMode.LOCAL_SQLITE, DataSourcePreferences.getMode(prefs))
+
+        DataSourcePreferences.setMode(prefs, DataSourceMode.ORACLE_REST)
+        assertEquals(DataSourceMode.ORACLE_REST, DataSourcePreferences.getMode(prefs))
+    }
+
+    @Test
+    fun getMode_fallsBackToOracleRest_onCorruptedPreferenceValue() {
+        val prefs = FakeSharedPreferences()
+        prefs.edit().putString(DataSourcePreferences.KEY_DATA_SOURCE_MODE, "INVALID_MODE").apply()
+
+        assertEquals(DataSourceMode.ORACLE_REST, DataSourcePreferences.getMode(prefs))
     }
 }
