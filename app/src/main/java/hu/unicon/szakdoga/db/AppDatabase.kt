@@ -16,8 +16,9 @@ import hu.unicon.szakdoga.data.SeedData
         FolderEntity::class,
         DocumentEntity::class,
         PerformanceMetricEntity::class,
+        AnnouncementEntity::class,
     ],
-    version = 3,
+    version = 5,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -28,16 +29,12 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun folderDao(): FolderDao
     abstract fun documentDao(): DocumentDao
     abstract fun performanceMetricDao(): PerformanceMetricDao
+    abstract fun announcementDao(): AnnouncementDao
 
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
-        /**
-         * Migráció v2 → v3:
-         * - Megőrzi a `performance_metrics` táblában már rögzített méréseket, és feltölti az új `durationNs` oszlopot (`durationMs * 1_000_000`).
-         * - Kiüríti a törzsadat-táblákat, hogy a [seedInitialData] a közös, cérna-alapú [SeedData]-ból töltse újra őket.
-         */
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE performance_metrics ADD COLUMN durationNs INTEGER NOT NULL DEFAULT 0")
@@ -50,6 +47,31 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `announcements` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`content` TEXT NOT NULL, " +
+                        "`priority` TEXT NOT NULL, " +
+                        "`authorName` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`expiresAt` INTEGER)"
+                )
+            }
+        }
+
+        /**
+         * Migráció v4 → v5:
+         * - Hozzáadja az `isArchived` oszlopot az `announcements` táblához a jobbra húzásos archiválás támogatásához.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `announcements` ADD COLUMN `isArchived` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -57,7 +79,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "app_sqlite_database.db",
                 )
-                    .addMigrations(MIGRATION_2_3)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .fallbackToDestructiveMigration()
                     .allowMainThreadQueries()
                     .build()
@@ -88,6 +110,10 @@ abstract class AppDatabase : RoomDatabase() {
 
             if (db.documentDao().getDocumentCount() == 0) {
                 db.documentDao().insertAll(SeedData.documents.map(DocumentEntity::fromModel))
+            }
+
+            if (db.announcementDao().getAnnouncementCount() == 0) {
+                db.announcementDao().insertAll(SeedData.defaultAnnouncements().map(AnnouncementEntity::fromModel))
             }
         }
     }

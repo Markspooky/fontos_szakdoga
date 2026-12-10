@@ -1,6 +1,8 @@
 package hu.unicon.szakdoga.repository
 
+import hu.unicon.szakdoga.model.Announcement
 import hu.unicon.szakdoga.model.Category
+import hu.unicon.szakdoga.model.CreateAnnouncementRequest
 import hu.unicon.szakdoga.model.Document
 import hu.unicon.szakdoga.model.Folder
 import hu.unicon.szakdoga.model.Material
@@ -24,6 +26,11 @@ class RepositoryProviderTest {
         override fun getDocuments(folderId: Long?, callback: (Result<List<Document>>) -> Unit) = Unit
         override fun searchDocuments(query: String, callback: (Result<List<Document>>) -> Unit) = Unit
         override fun downloadDocument(id: Long, callback: (Result<ResponseBody>) -> Unit) = Unit
+        override fun getAnnouncements(callback: (Result<List<Announcement>>) -> Unit) = Unit
+        override fun getArchivedAnnouncements(callback: (Result<List<Announcement>>) -> Unit) = Unit
+        override fun createAnnouncement(request: CreateAnnouncementRequest, callback: (Result<Announcement>) -> Unit) = Unit
+        override fun setAnnouncementArchived(id: Long, archived: Boolean, callback: (Result<Boolean>) -> Unit) = Unit
+        override fun deleteAnnouncement(id: Long, callback: (Result<Boolean>) -> Unit) = Unit
     }
 
     @Before

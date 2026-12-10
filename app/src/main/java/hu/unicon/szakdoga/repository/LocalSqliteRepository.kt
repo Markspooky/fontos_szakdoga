@@ -6,8 +6,12 @@ import android.os.Looper
 import hu.unicon.szakdoga.analytics.AnalyticsManager
 import hu.unicon.szakdoga.analytics.Stopwatch
 import hu.unicon.szakdoga.data.SamplePdf
+import hu.unicon.szakdoga.db.AnnouncementEntity
 import hu.unicon.szakdoga.db.AppDatabase
+import hu.unicon.szakdoga.model.Announcement
+import hu.unicon.szakdoga.model.AnnouncementPriority
 import hu.unicon.szakdoga.model.Category
+import hu.unicon.szakdoga.model.CreateAnnouncementRequest
 import hu.unicon.szakdoga.model.Document
 import hu.unicon.szakdoga.model.Folder
 import hu.unicon.szakdoga.model.Material
@@ -133,6 +137,118 @@ class LocalSqliteRepository(private val context: Context) : AppRepository {
             mainHandler.post {
                 AnalyticsManager.trackOperation(context, "DOWNLOAD_DOCUMENT", DataSourceMode.LOCAL_SQLITE, stopwatch.elapsedNanos(), true, id.toString())
                 callback(Result.success(responseBody))
+            }
+        }
+    }
+
+    override fun getAnnouncements(callback: (Result<List<Announcement>>) -> Unit) {
+        executor.execute {
+            val stopwatch = Stopwatch()
+            val now = System.currentTimeMillis()
+            val list = db.announcementDao().getActiveAnnouncements(now).map { it.toModel() }
+
+            mainHandler.post {
+                AnalyticsManager.trackOperation(context, "GET_ANNOUNCEMENTS", DataSourceMode.LOCAL_SQLITE, stopwatch.elapsedNanos(), true)
+                callback(Result.success(list))
+            }
+        }
+    }
+
+    override fun getArchivedAnnouncements(callback: (Result<List<Announcement>>) -> Unit) {
+        executor.execute {
+            val stopwatch = Stopwatch()
+            val list = db.announcementDao().getArchivedAnnouncements().map { it.toModel() }
+
+            mainHandler.post {
+                AnalyticsManager.trackOperation(context, "GET_ARCHIVED_ANNOUNCEMENTS", DataSourceMode.LOCAL_SQLITE, stopwatch.elapsedNanos(), true)
+                callback(Result.success(list))
+            }
+        }
+    }
+
+    override fun createAnnouncement(
+        request: CreateAnnouncementRequest,
+        callback: (Result<Announcement>) -> Unit,
+    ) {
+        executor.execute {
+            val stopwatch = Stopwatch()
+            val now = System.currentTimeMillis()
+            val canonicalPriority = AnnouncementPriority.fromValue(request.priority).name
+            val entity = AnnouncementEntity(
+                title = request.title.trim(),
+                content = request.content.trim(),
+                priority = canonicalPriority,
+                authorName = request.authorName.trim(),
+                createdAt = now,
+                expiresAt = request.computeExpiresAt(now),
+                isArchived = false,
+            )
+            val newId = db.announcementDao().insert(entity)
+            val created = entity.copy(id = newId).toModel()
+
+            mainHandler.post {
+                AnalyticsManager.trackOperation(
+                    context,
+                    "CREATE_ANNOUNCEMENT",
+                    DataSourceMode.LOCAL_SQLITE,
+                    stopwatch.elapsedNanos(),
+                    true,
+                    canonicalPriority,
+                )
+                callback(Result.success(created))
+            }
+        }
+    }
+
+    override fun setAnnouncementArchived(
+        id: Long,
+        archived: Boolean,
+        callback: (Result<Boolean>) -> Unit,
+    ) {
+        executor.execute {
+            val stopwatch = Stopwatch()
+            val affected = db.announcementDao().setArchived(id, archived)
+            val updated = affected > 0
+            val opName = if (archived) "ARCHIVE_ANNOUNCEMENT" else "UNARCHIVE_ANNOUNCEMENT"
+
+            mainHandler.post {
+                AnalyticsManager.trackOperation(
+                    context,
+                    opName,
+                    DataSourceMode.LOCAL_SQLITE,
+                    stopwatch.elapsedNanos(),
+                    updated,
+                    id.toString(),
+                )
+                if (updated) {
+                    callback(Result.success(true))
+                } else {
+                    callback(Result.failure(Exception("A közlemény nem található (#$id)")))
+                }
+            }
+        }
+    }
+
+    override fun deleteAnnouncement(id: Long, callback: (Result<Boolean>) -> Unit) {
+        executor.execute {
+            val stopwatch = Stopwatch()
+            val affected = db.announcementDao().deleteById(id)
+            val deleted = affected > 0
+
+            mainHandler.post {
+                AnalyticsManager.trackOperation(
+                    context,
+                    "DELETE_ANNOUNCEMENT",
+                    DataSourceMode.LOCAL_SQLITE,
+                    stopwatch.elapsedNanos(),
+                    deleted,
+                    id.toString(),
+                )
+                if (deleted) {
+                    callback(Result.success(true))
+                } else {
+                    callback(Result.failure(Exception("A közlemény nem található (#$id)")))
+                }
             }
         }
     }

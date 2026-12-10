@@ -1,6 +1,9 @@
 package hu.unicon.szakdoga.data
 
+import hu.unicon.szakdoga.model.Announcement
+import hu.unicon.szakdoga.model.AnnouncementPriority
 import hu.unicon.szakdoga.model.Category
+import hu.unicon.szakdoga.model.CreateAnnouncementRequest
 import hu.unicon.szakdoga.model.Document
 import hu.unicon.szakdoga.model.Folder
 import hu.unicon.szakdoga.model.Material
@@ -159,4 +162,28 @@ object SeedData {
             it.title.lowercase(Locale.ROOT).contains(q) || it.fileName.lowercase(Locale.ROOT).contains(q)
         }
     }
+
+    // ---------------------------------------------------------------- Üzemi üzenőfal (Notice Board)
+
+    fun defaultAnnouncements(nowMillis: Long = System.currentTimeMillis()): List<Announcement> = listOf(
+        Announcement(
+            id = 1L,
+            title = "3-as szabászasztal karbantartás",
+            content = "A délelőtti műszakban a 3-as automata szabászgép kalibrálása zajlik. Kérjük a munkalapokat a 2-es asztalra irányítani.",
+            priority = AnnouncementPriority.HIGH.name,
+            authorName = "Kovács Péter",
+            createdAt = nowMillis - 2 * CreateAnnouncementRequest.MILLIS_PER_HOUR,
+            expiresAt = nowMillis + 24 * CreateAnnouncementRequest.MILLIS_PER_HOUR,
+        ),
+        Announcement(
+            id = 2L,
+            title = "Új Gütermann Mara cérnaszállítmány a raktárban",
+            content = "Beérkeztek az őszi-téli kollekció GUT-120 és AMS-120 sorozatú orsói. Cikkszám alapján kereshetők a katalógusban.",
+            priority = AnnouncementPriority.NORMAL.name,
+            authorName = "Rendszergazda",
+            createdAt = nowMillis - 12 * CreateAnnouncementRequest.MILLIS_PER_HOUR,
+            expiresAt = null,
+        ),
+    )
 }
+

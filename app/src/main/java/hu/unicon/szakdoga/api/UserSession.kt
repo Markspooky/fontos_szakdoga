@@ -2,6 +2,7 @@ package hu.unicon.szakdoga.api
 
 import android.content.Context
 import com.google.gson.Gson
+import hu.unicon.szakdoga.model.RolePermission
 import hu.unicon.szakdoga.model.User
 import hu.unicon.szakdoga.model.UserRole
 
@@ -15,7 +16,7 @@ object UserSession {
         val json = prefs.getString(KEY_CURRENT_USER, null) ?: return null
         return try {
             gson.fromJson(json, User::class.java)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
@@ -31,12 +32,21 @@ object UserSession {
         prefs.edit().remove(KEY_CURRENT_USER).apply()
     }
 
-    fun isLoggedIn(context: Context): Boolean {
-        return getUser(context) != null
+    fun isLoggedIn(context: Context): Boolean = getUser(context) != null
+
+    fun getRole(context: Context): UserRole? = getUser(context)?.userRole
+
+    fun hasPermission(context: Context, permission: RolePermission): Boolean {
+        val role = getRole(context) ?: return false
+        return role.hasPermission(permission)
     }
 
-    fun isAdmin(context: Context): Boolean {
-        val user = getUser(context) ?: return false
-        return user.userRole == UserRole.ADMIN
-    }
+    fun isAdmin(context: Context): Boolean =
+        hasPermission(context, RolePermission.CONFIGURE_DATASOURCE)
+
+    fun canManageAnnouncements(context: Context): Boolean =
+        hasPermission(context, RolePermission.MANAGE_ANNOUNCEMENTS)
+
+    fun canManageTickets(context: Context): Boolean =
+        hasPermission(context, RolePermission.MANAGE_TICKETS)
 }

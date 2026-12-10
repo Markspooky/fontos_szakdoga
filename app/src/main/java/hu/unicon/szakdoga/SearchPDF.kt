@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.OpenableColumns
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
@@ -15,6 +16,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -50,6 +52,28 @@ class SearchPDF : AppCompatActivity() {
     private val searchHandler = Handler(Looper.getMainLooper())
     private var searchRunnable: Runnable? = null
 
+    private val localPdfPicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            } catch (e: SecurityException) {
+                Log.w("SearchPDF", "Persistable URI permission not granted", e)
+            }
+            val displayName = resolveDisplayName(uri) ?: "Helyi PDF dokumentum"
+            val viewerIntent = Intent(this, PDFOpen::class.java).apply {
+                putExtra("PDF_URI", uri.toString())
+                putExtra("PDF_TITLE", displayName)
+                putExtra("PDF_ID", -1L)
+            }
+            startActivity(viewerIntent)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -67,7 +91,7 @@ class SearchPDF : AppCompatActivity() {
 
         findViewById<View>(R.id.btnBack)?.setOnClickListener { finish() }
         findViewById<View>(R.id.btnLocalPdf)?.setOnClickListener {
-            startActivity(Intent(this, PDFOpen::class.java))
+            localPdfPicker.launch(arrayOf("application/pdf"))
         }
 
         loader = findViewById(R.id.loader)
@@ -331,6 +355,18 @@ class SearchPDF : AppCompatActivity() {
             emptyStateTextView?.visibility = View.GONE
             val items = docs.map { ExplorerItem.DocumentItem(it) }
             explorerAdapter.updateItems(items)
+        }
+    }
+
+    private fun resolveDisplayName(uri: Uri): String? {
+        return try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0 && cursor.moveToFirst()) cursor.getString(idx) else null
+            }
+        } catch (e: Exception) {
+            Log.w("SearchPDF", "Fájlnév lekérdezési hiba", e)
+            null
         }
     }
 

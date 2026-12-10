@@ -5,11 +5,14 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.view.animation.AnimationUtils
 import android.widget.Button
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
@@ -17,6 +20,7 @@ import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.button.MaterialButton
@@ -25,6 +29,10 @@ import com.google.android.material.textfield.TextInputLayout
 import hu.unicon.szakdoga.analytics.AnalyticsManager
 import hu.unicon.szakdoga.api.ApiClient
 import hu.unicon.szakdoga.api.UserSession
+import hu.unicon.szakdoga.model.Announcement
+import hu.unicon.szakdoga.model.AnnouncementPriority
+import hu.unicon.szakdoga.model.RolePermission
+import hu.unicon.szakdoga.model.UserRole
 import hu.unicon.szakdoga.repository.DataSourceMode
 import hu.unicon.szakdoga.repository.DataSourcePreferences
 import hu.unicon.szakdoga.repository.RepositoryProvider
@@ -40,7 +48,6 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Redirect if not logged in
         if (!UserSession.isLoggedIn(this)) {
             redirectToLogin()
             return
@@ -52,6 +59,47 @@ class MainActivity : AppCompatActivity() {
         )
         setContentView(R.layout.activity_main)
 
+        setupWindowInsets()
+
+        configButton = findViewById(R.id.load_config_button)
+        menuButton = findViewById(R.id.menubutton)
+        topBarSpacer = findViewById(R.id.topBarSpacer)
+        userBadgeTextView = findViewById(R.id.userBadgeTextView)
+
+        val currentUser = UserSession.getUser(this)
+        if (currentUser != null) {
+            userBadgeTextView?.text = "Bejelentkezve: ${currentUser.name} (${currentUser.getRoleDisplayName()})"
+        }
+
+        findViewById<View>(R.id.btnPermissionsMatrix)?.setOnClickListener {
+            showPermissionsMatrixDialog()
+        }
+        userBadgeTextView?.setOnClickListener {
+            showPermissionsMatrixDialog()
+        }
+
+        if (UserSession.isAdmin(this)) {
+            configButton?.visibility = View.VISIBLE
+            menuButton?.visibility = View.VISIBLE
+            topBarSpacer?.visibility = View.GONE
+            updateConfigButtonText()
+        } else {
+            configButton?.visibility = View.GONE
+            menuButton?.visibility = View.GONE
+            topBarSpacer?.visibility = View.VISIBLE
+        }
+
+        runEntranceAnimations()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (UserSession.isLoggedIn(this)) {
+            refreshAnnouncementPreview()
+        }
+    }
+
+    private fun setupWindowInsets() {
         val mainContainer = findViewById<View>(R.id.main)
         val padLeft = mainContainer.paddingLeft
         val padTop = mainContainer.paddingTop
@@ -67,48 +115,154 @@ class MainActivity : AppCompatActivity() {
             )
             insets
         }
+    }
 
-        configButton = findViewById(R.id.load_config_button)
-        menuButton = findViewById(R.id.menubutton)
-        topBarSpacer = findViewById(R.id.topBarSpacer)
-        userBadgeTextView = findViewById(R.id.userBadgeTextView)
-
-        val currentUser = UserSession.getUser(this)
-        if (currentUser != null) {
-            userBadgeTextView?.text = "Bejelentkezve: ${currentUser.name} (${currentUser.getRoleDisplayName()})"
-        }
-
-        // Role-based visibility: Config button is ONLY visible for Admin
-        if (UserSession.isAdmin(this)) {
-            configButton?.visibility = View.VISIBLE
-            menuButton?.visibility = View.VISIBLE
-            topBarSpacer?.visibility = View.GONE
-            updateConfigButtonText()
-        } else {
-            configButton?.visibility = View.GONE
-            menuButton?.visibility = View.GONE
-            topBarSpacer?.visibility = View.VISIBLE
-        }
-
+    private fun runEntranceAnimations() {
         val title = findViewById<View>(R.id.title)
         val belepes = findViewById<View>(R.id.belepes)
         val pdfek = findViewById<View>(R.id.pdfek)
+        val uzenofal = findViewById<View>(R.id.uzenofalCard)
 
         val anim1 = AnimationUtils.loadAnimation(this, R.anim.fade_in_slide_up)
-        val anim2 = AnimationUtils.loadAnimation(this, R.anim.fade_in_slide_up).apply { startOffset = 100 }
-        val anim3 = AnimationUtils.loadAnimation(this, R.anim.fade_in_slide_up).apply { startOffset = 200 }
+        val anim2 = AnimationUtils.loadAnimation(this, R.anim.fade_in_slide_up).apply { startOffset = 80 }
+        val anim3 = AnimationUtils.loadAnimation(this, R.anim.fade_in_slide_up).apply { startOffset = 150 }
+        val anim4 = AnimationUtils.loadAnimation(this, R.anim.fade_in_slide_up).apply { startOffset = 220 }
 
         title.startAnimation(anim1)
         belepes.startAnimation(anim2)
         pdfek.startAnimation(anim3)
+        uzenofal?.startAnimation(anim4)
+    }
+
+    @SuppressLint("SetTextI18n")
+    private fun refreshAnnouncementPreview() {
+        val bannerCard = findViewById<View>(R.id.activeNoticeBanner) ?: return
+        val badgeView = findViewById<TextView>(R.id.tvMainNoticeBadge)
+
+        RepositoryProvider.getRepository(this).getAnnouncements { result ->
+            result.onSuccess { list ->
+                if (list.isEmpty()) {
+                    bannerCard.visibility = View.GONE
+                    badgeView?.visibility = View.GONE
+                } else {
+                    badgeView?.text = list.size.toString()
+                    badgeView?.visibility = View.VISIBLE
+                    val highlighted = list.firstOrNull {
+                        it.priorityLevel == AnnouncementPriority.URGENT ||
+                            it.priorityLevel == AnnouncementPriority.HIGH
+                    }
+                    if (highlighted != null) {
+                        bindBannerAnnouncement(bannerCard, highlighted)
+                    } else {
+                        bannerCard.visibility = View.GONE
+                    }
+                }
+            }.onFailure {
+                bannerCard.visibility = View.GONE
+            }
+        }
+    }
+
+    private fun bindBannerAnnouncement(bannerCard: View, item: Announcement) {
+        val strip = findViewById<View>(R.id.bannerPriorityStrip)
+        val label = findViewById<TextView>(R.id.tvBannerLabel)
+        val title = findViewById<TextView>(R.id.tvBannerTitle)
+        val content = findViewById<TextView>(R.id.tvBannerContent)
+
+        val isUrgent = item.priorityLevel == AnnouncementPriority.URGENT
+        val accentColor = ContextCompat.getColor(
+            this,
+            if (isUrgent) R.color.accent_danger else R.color.accent_warning
+        )
+        strip?.setBackgroundColor(accentColor)
+        label?.setTextColor(accentColor)
+        label?.text = if (isUrgent) "SÜRGŐS KÖZLEMÉNY" else "KIEMELT KÖZLEMÉNY"
+        title?.text = item.title
+        content?.text = item.content
+        bannerCard.visibility = View.VISIBLE
+    }
+
+    @SuppressLint("SetTextI18n")
+    private fun showPermissionsMatrixDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_permissions, null)
+        val currentRole = UserSession.getRole(this) ?: UserRole.DOLGOZO
+
+        dialogView.findViewById<TextView>(R.id.tvActiveRoleSubtitle).text =
+            "Aktív szerepkör: ${currentRole.displayName}"
+
+        val highlightColor = ContextCompat.getColor(this, R.color.primary_light)
+        when (currentRole) {
+            UserRole.DOLGOZO -> dialogView.findViewById<TextView>(R.id.colHeaderDolgozo).setTextColor(highlightColor)
+            UserRole.MUSZAKVEZETO -> dialogView.findViewById<TextView>(R.id.colHeaderMuszak).setTextColor(highlightColor)
+            UserRole.ADMIN -> dialogView.findViewById<TextView>(R.id.colHeaderAdmin).setTextColor(highlightColor)
+        }
+
+        val container = dialogView.findViewById<LinearLayout>(R.id.permissionsTableContainer)
+        val density = resources.displayMetrics.density
+        val padH = (10 * density).toInt()
+        val padV = (9 * density).toInt()
+
+        RolePermission.entries.forEachIndexed { index, permission ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(padH, padV, padH, padV)
+                if (index % 2 == 1) {
+                    setBackgroundColor(ContextCompat.getColor(context, R.color.surface_input))
+                }
+            }
+
+            val labelView = TextView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.9f)
+                text = permission.displayName
+                textSize = 12.5f
+                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            }
+            row.addView(labelView)
+
+            val roleColumns = listOf(
+                UserRole.DOLGOZO to 0.7f,
+                UserRole.MUSZAKVEZETO to 0.8f,
+                UserRole.ADMIN to 0.7f,
+            )
+            for ((role, weight) in roleColumns) {
+                val allowed = role.hasPermission(permission)
+                val cell = TextView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, weight)
+                    gravity = Gravity.CENTER
+                    text = if (allowed) "Igen" else "–"
+                    textSize = 12f
+                    if (role == currentRole && allowed) {
+                        typeface = Typeface.DEFAULT_BOLD
+                    }
+                    setTextColor(
+                        ContextCompat.getColor(
+                            context,
+                            if (allowed) R.color.accent_success else R.color.text_secondary
+                        )
+                    )
+                }
+                row.addView(cell)
+            }
+            container.addView(row)
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialogView.findViewById<MaterialButton>(R.id.btnClosePermissions).setOnClickListener {
+            dialog.dismiss()
+        }
+        dialog.show()
     }
 
     private fun updateConfigButtonText() {
         val currentMode = DataSourcePreferences.getMode(this)
-        if (currentMode == DataSourceMode.ORACLE_REST) {
-            configButton?.text = "Oracle REST"
+        configButton?.text = if (currentMode == DataSourceMode.ORACLE_REST) {
+            "Oracle REST"
         } else {
-            configButton?.text = "Helyi SQLite"
+            "Helyi SQLite"
         }
     }
 
@@ -119,8 +273,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun redirectToLogin() {
-        val intent = Intent(this, LoginActivity::class.java)
-        startActivity(intent)
+        startActivity(Intent(this, LoginActivity::class.java))
         finish()
     }
 
@@ -170,13 +323,8 @@ class MainActivity : AppCompatActivity() {
             .create()
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
-        btnTelemetry.setOnClickListener {
-            showAnalyticsDialog()
-        }
-
-        btnCancel.setOnClickListener {
-            dialog.dismiss()
-        }
+        btnTelemetry.setOnClickListener { showAnalyticsDialog() }
+        btnCancel.setOnClickListener { dialog.dismiss() }
 
         btnSave.setOnClickListener {
             val selectedMode = if (rbOracle.isChecked) DataSourceMode.ORACLE_REST else DataSourceMode.LOCAL_SQLITE
@@ -195,6 +343,7 @@ class MainActivity : AppCompatActivity() {
             DataSourcePreferences.setMode(this, selectedMode)
             RepositoryProvider.reset()
             updateConfigButtonText()
+            refreshAnnouncementPreview()
             Toast.makeText(this, "Adatforrás átállítva: ${selectedMode.displayName}", Toast.LENGTH_SHORT).show()
             dialog.dismiss()
         }
@@ -258,12 +407,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun loggingIn(view: View?) {
-        val intent = Intent(this, MaterialSearch::class.java)
-        startActivity(intent)
+        startActivity(Intent(this, MaterialSearch::class.java))
     }
 
     fun pdfOpen(view: View?) {
-        val intent = Intent(this, SearchPDF::class.java)
-        startActivity(intent)
+        startActivity(Intent(this, SearchPDF::class.java))
+    }
+
+    fun openNoticeBoard(view: View?) {
+        startActivity(Intent(this, NoticeBoardActivity::class.java))
     }
 }

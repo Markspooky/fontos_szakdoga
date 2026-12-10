@@ -4,7 +4,9 @@ import android.content.Context
 import hu.unicon.szakdoga.analytics.AnalyticsManager
 import hu.unicon.szakdoga.analytics.Stopwatch
 import hu.unicon.szakdoga.api.ApiClient
+import hu.unicon.szakdoga.model.Announcement
 import hu.unicon.szakdoga.model.Category
+import hu.unicon.szakdoga.model.CreateAnnouncementRequest
 import hu.unicon.szakdoga.model.Document
 import hu.unicon.szakdoga.model.Folder
 import hu.unicon.szakdoga.model.Material
@@ -92,6 +94,64 @@ class RemoteOracleRepository(private val context: Context) : AppRepository {
             queryText = id.toString(),
             errorMessage = { "Hiba a fájl letöltésekor" },
             callback = callback,
+        )
+    }
+
+    override fun getAnnouncements(callback: (Result<List<Announcement>>) -> Unit) {
+        enqueueTracked(
+            call = ApiClient.getService(context).getAnnouncements(archived = false),
+            operationType = "GET_ANNOUNCEMENTS",
+            errorMessage = { "Hiba a közlemények lekérésekor" },
+            callback = callback,
+        )
+    }
+
+    override fun getArchivedAnnouncements(callback: (Result<List<Announcement>>) -> Unit) {
+        enqueueTracked(
+            call = ApiClient.getService(context).getAnnouncements(archived = true),
+            operationType = "GET_ARCHIVED_ANNOUNCEMENTS",
+            errorMessage = { "Hiba az archivált közlemények lekérésekor" },
+            callback = callback,
+        )
+    }
+
+    override fun createAnnouncement(
+        request: CreateAnnouncementRequest,
+        callback: (Result<Announcement>) -> Unit,
+    ) {
+        enqueueTracked(
+            call = ApiClient.getService(context).createAnnouncement(request),
+            operationType = "CREATE_ANNOUNCEMENT",
+            queryText = request.priority,
+            errorMessage = { "Hiba a közlemény mentésekor" },
+            callback = callback,
+        )
+    }
+
+    override fun setAnnouncementArchived(
+        id: Long,
+        archived: Boolean,
+        callback: (Result<Boolean>) -> Unit,
+    ) {
+        enqueueTracked(
+            call = ApiClient.getService(context).archiveAnnouncement(
+                id,
+                hu.unicon.szakdoga.model.ArchiveAnnouncementRequest(archived),
+            ),
+            operationType = if (archived) "ARCHIVE_ANNOUNCEMENT" else "UNARCHIVE_ANNOUNCEMENT",
+            queryText = id.toString(),
+            errorMessage = { "Hiba az archiválás során" },
+            callback = { result -> callback(result.map { it.updated }) },
+        )
+    }
+
+    override fun deleteAnnouncement(id: Long, callback: (Result<Boolean>) -> Unit) {
+        enqueueTracked(
+            call = ApiClient.getService(context).deleteAnnouncement(id),
+            operationType = "DELETE_ANNOUNCEMENT",
+            queryText = id.toString(),
+            errorMessage = { "Hiba a közlemény törlésekor" },
+            callback = { result -> callback(result.map { it.deleted }) },
         )
     }
 

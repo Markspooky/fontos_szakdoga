@@ -19,7 +19,9 @@
     <color name="accent_sku_bg">#222B3B</color>
     <color name="accent_sku_text">#9BC0FF</color>
     <color name="accent_success">#34D399</color>
+    <color name="accent_success_bg">#2434D399</color>
     <color name="accent_warning">#FBBF24</color>
+    <color name="accent_warning_bg">#24FBBF24</color>
     <color name="accent_danger">#F87171</color>
     <color name="accent_danger_bg">#24F87171</color>
 

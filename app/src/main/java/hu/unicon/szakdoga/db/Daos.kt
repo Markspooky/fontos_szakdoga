@@ -116,3 +116,32 @@ interface PerformanceMetricDao {
     @Query("DELETE FROM performance_metrics")
     fun clearAllMetrics()
 }
+
+@Dao
+interface AnnouncementDao {
+    @Query(
+        "SELECT * FROM announcements " +
+            "WHERE isArchived = 0 AND (expiresAt IS NULL OR expiresAt > :nowMillis) " +
+            "ORDER BY CASE priority WHEN 'URGENT' THEN 3 WHEN 'HIGH' THEN 2 ELSE 1 END DESC, createdAt DESC"
+    )
+    fun getActiveAnnouncements(nowMillis: Long): List<AnnouncementEntity>
+
+    @Query("SELECT * FROM announcements WHERE isArchived = 1 ORDER BY createdAt DESC")
+    fun getArchivedAnnouncements(): List<AnnouncementEntity>
+
+    @Query("SELECT COUNT(*) FROM announcements")
+    fun getAnnouncementCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insert(announcement: AnnouncementEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertAll(announcements: List<AnnouncementEntity>)
+
+    @Query("UPDATE announcements SET isArchived = :archived WHERE id = :id")
+    fun setArchived(id: Long, archived: Boolean): Int
+
+    @Query("DELETE FROM announcements WHERE id = :id")
+    fun deleteById(id: Long): Int
+}
+

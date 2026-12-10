@@ -1,6 +1,8 @@
 package hu.unicon.szakdoga.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UserRoleTest {
@@ -39,5 +41,29 @@ class UserRoleTest {
         val user = User(id = 2L, username = "muszakvezeto", name = "Kovács Péter", role = "MUSZAKVEZETO")
         assertEquals(UserRole.MUSZAKVEZETO, user.userRole)
         assertEquals("Műszakvezető", user.getRoleDisplayName())
+    }
+
+    @Test
+    fun rbacPermissionMatrix_enforcesDistinctCapabilitiesPerRole() {
+        // DOLGOZO: read catalog/announcements + report tickets, NO management or system config
+        assertTrue(UserRole.DOLGOZO.hasPermission(RolePermission.BROWSE_CATALOG))
+        assertTrue(UserRole.DOLGOZO.hasPermission(RolePermission.VIEW_ANNOUNCEMENTS))
+        assertTrue(UserRole.DOLGOZO.hasPermission(RolePermission.REPORT_TICKET))
+        assertFalse(UserRole.DOLGOZO.canManageAnnouncements)
+        assertFalse(UserRole.DOLGOZO.canManageTickets)
+        assertFalse(UserRole.DOLGOZO.canConfigureSystem)
+
+        // MUSZAKVEZETO: manages announcements & tickets, NO system config / telemetry
+        assertTrue(UserRole.MUSZAKVEZETO.hasPermission(RolePermission.VIEW_ANNOUNCEMENTS))
+        assertTrue(UserRole.MUSZAKVEZETO.canManageAnnouncements)
+        assertTrue(UserRole.MUSZAKVEZETO.canManageTickets)
+        assertFalse(UserRole.MUSZAKVEZETO.canConfigureSystem)
+        assertFalse(UserRole.MUSZAKVEZETO.hasPermission(RolePermission.VIEW_TELEMETRY))
+
+        // ADMIN: full permissions including datasource config & telemetry
+        assertTrue(UserRole.ADMIN.canManageAnnouncements)
+        assertTrue(UserRole.ADMIN.canManageTickets)
+        assertTrue(UserRole.ADMIN.canConfigureSystem)
+        assertTrue(UserRole.ADMIN.hasPermission(RolePermission.VIEW_TELEMETRY))
     }
 }

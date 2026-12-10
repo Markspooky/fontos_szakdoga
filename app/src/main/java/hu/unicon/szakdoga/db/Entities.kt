@@ -3,6 +3,7 @@ package hu.unicon.szakdoga.db
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import hu.unicon.szakdoga.model.Announcement
 import hu.unicon.szakdoga.model.Category
 import hu.unicon.szakdoga.model.Document
 import hu.unicon.szakdoga.model.Folder
@@ -96,3 +97,40 @@ data class PerformanceMetricEntity(
     val queryText: String? = null,
     val timestamp: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "announcements")
+data class AnnouncementEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val content: String,
+    val priority: String,
+    val authorName: String,
+    val createdAt: Long,
+    val expiresAt: Long? = null,
+    @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false,
+) {
+    fun toModel(): Announcement = Announcement(
+        id = id,
+        title = title,
+        content = content,
+        priority = priority,
+        authorName = authorName,
+        createdAt = createdAt,
+        expiresAt = expiresAt,
+        isArchived = isArchived,
+    )
+
+    companion object {
+        fun fromModel(m: Announcement) = AnnouncementEntity(
+            id = m.id,
+            title = m.title,
+            content = m.content,
+            priority = m.priority,
+            authorName = m.authorName,
+            createdAt = m.createdAt,
+            expiresAt = m.expiresAt,
+            isArchived = m.isArchived,
+        )
+    }
+}
+
