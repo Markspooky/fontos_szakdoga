@@ -19,7 +19,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.graphics.toColorInt
@@ -38,8 +37,9 @@ import hu.unicon.szakdoga.model.Announcement
 import hu.unicon.szakdoga.model.AnnouncementPriority
 import hu.unicon.szakdoga.model.CreateAnnouncementRequest
 import hu.unicon.szakdoga.repository.RepositoryProvider
+import hu.unicon.szakdoga.util.watchUserInteraction
 
-class NoticeBoardActivity : AppCompatActivity() {
+class NoticeBoardActivity : BaseAuthenticatedActivity() {
 
     private var recyclerView: RecyclerView? = null
     private var emptyTextView: TextView? = null
@@ -337,6 +337,7 @@ class NoticeBoardActivity : AppCompatActivity() {
                 }
             }
             .show()
+            .watchUserInteraction()
     }
 
     @SuppressLint("SetTextI18n")
@@ -460,5 +461,6 @@ class NoticeBoardActivity : AppCompatActivity() {
         }
 
         dialog.show()
+        dialog.watchUserInteraction()
     }
 }

@@ -5,11 +5,16 @@ import hu.unicon.szakdoga.analytics.AnalyticsManager
 import hu.unicon.szakdoga.analytics.Stopwatch
 import hu.unicon.szakdoga.api.ApiClient
 import hu.unicon.szakdoga.model.Announcement
+import hu.unicon.szakdoga.model.ArchiveAnnouncementRequest
 import hu.unicon.szakdoga.model.Category
 import hu.unicon.szakdoga.model.CreateAnnouncementRequest
+import hu.unicon.szakdoga.model.CreateTicketRequest
 import hu.unicon.szakdoga.model.Document
 import hu.unicon.szakdoga.model.Folder
 import hu.unicon.szakdoga.model.Material
+import hu.unicon.szakdoga.model.Ticket
+import hu.unicon.szakdoga.model.TicketStatus
+import hu.unicon.szakdoga.model.UpdateTicketStatusRequest
 import hu.unicon.szakdoga.model.User
 import okhttp3.ResponseBody
 import retrofit2.Call
@@ -136,7 +141,7 @@ class RemoteOracleRepository(private val context: Context) : AppRepository {
         enqueueTracked(
             call = ApiClient.getService(context).archiveAnnouncement(
                 id,
-                hu.unicon.szakdoga.model.ArchiveAnnouncementRequest(archived),
+                ArchiveAnnouncementRequest(archived),
             ),
             operationType = if (archived) "ARCHIVE_ANNOUNCEMENT" else "UNARCHIVE_ANNOUNCEMENT",
             queryText = id.toString(),
@@ -151,6 +156,56 @@ class RemoteOracleRepository(private val context: Context) : AppRepository {
             operationType = "DELETE_ANNOUNCEMENT",
             queryText = id.toString(),
             errorMessage = { "Hiba a közlemény törlésekor" },
+            callback = { result -> callback(result.map { it.deleted }) },
+        )
+    }
+
+    override fun getTickets(callback: (Result<List<Ticket>>) -> Unit) {
+        enqueueTracked(
+            call = ApiClient.getService(context).getTickets(),
+            operationType = "GET_TICKETS",
+            errorMessage = { "Hiba a hibajegyek lekérésekor" },
+            callback = callback,
+        )
+    }
+
+    override fun createTicket(
+        request: CreateTicketRequest,
+        callback: (Result<Ticket>) -> Unit,
+    ) {
+        enqueueTracked(
+            call = ApiClient.getService(context).createTicket(request),
+            operationType = "CREATE_TICKET",
+            queryText = request.category,
+            errorMessage = { "Hiba a hibajegy beküldésekor" },
+            callback = callback,
+        )
+    }
+
+    override fun updateTicketStatus(
+        id: Long,
+        status: TicketStatus,
+        handledBy: String?,
+        callback: (Result<Boolean>) -> Unit,
+    ) {
+        enqueueTracked(
+            call = ApiClient.getService(context).updateTicketStatus(
+                id,
+                UpdateTicketStatusRequest(status = status.name, handledBy = handledBy),
+            ),
+            operationType = "UPDATE_TICKET_STATUS",
+            queryText = "${id}:${status.name}",
+            errorMessage = { "Hiba a státusz módosításakor" },
+            callback = { result -> callback(result.map { it.updated }) },
+        )
+    }
+
+    override fun deleteTicket(id: Long, callback: (Result<Boolean>) -> Unit) {
+        enqueueTracked(
+            call = ApiClient.getService(context).deleteTicket(id),
+            operationType = "DELETE_TICKET",
+            queryText = id.toString(),
+            errorMessage = { "Hiba a hibajegy törlésekor" },
             callback = { result -> callback(result.map { it.deleted }) },
         )
     }

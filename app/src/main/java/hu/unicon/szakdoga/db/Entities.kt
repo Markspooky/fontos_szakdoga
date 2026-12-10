@@ -8,6 +8,7 @@ import hu.unicon.szakdoga.model.Category
 import hu.unicon.szakdoga.model.Document
 import hu.unicon.szakdoga.model.Folder
 import hu.unicon.szakdoga.model.Material
+import hu.unicon.szakdoga.model.Ticket
 import hu.unicon.szakdoga.model.User
 
 @Entity(tableName = "users")
@@ -130,6 +131,48 @@ data class AnnouncementEntity(
             createdAt = m.createdAt,
             expiresAt = m.expiresAt,
             isArchived = m.isArchived,
+        )
+    }
+}
+
+@Entity(tableName = "tickets")
+data class TicketEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val description: String,
+    val category: String,
+    val status: String,
+    val reporterName: String,
+    val relatedItemRef: String? = null,
+    val handledBy: String? = null,
+    val createdAt: Long,
+    val updatedAt: Long = createdAt,
+) {
+    fun toModel(): Ticket = Ticket(
+        id = id,
+        title = title,
+        description = description,
+        category = category,
+        status = status,
+        reporterName = reporterName,
+        relatedItemRef = relatedItemRef,
+        handledBy = handledBy,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+    )
+
+    companion object {
+        fun fromModel(m: Ticket) = TicketEntity(
+            id = m.id,
+            title = m.title,
+            description = m.description,
+            category = m.category,
+            status = m.status,
+            reporterName = m.reporterName,
+            relatedItemRef = m.relatedItemRef,
+            handledBy = m.handledBy,
+            createdAt = m.createdAt,
+            updatedAt = m.updatedAt,
         )
     }
 }

@@ -17,7 +17,6 @@ import android.widget.TextView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -34,7 +33,7 @@ import hu.unicon.szakdoga.util.SafeFiles
 import java.io.File
 import java.io.FileOutputStream
 
-class SearchPDF : AppCompatActivity() {
+class SearchPDF : BaseAuthenticatedActivity() {
     private var searchEditText: EditText? = null
     private var recyclerView: RecyclerView? = null
     private var loader: ProgressBar? = null

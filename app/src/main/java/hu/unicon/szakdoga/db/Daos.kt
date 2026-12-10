@@ -145,3 +145,27 @@ interface AnnouncementDao {
     fun deleteById(id: Long): Int
 }
 
+@Dao
+interface TicketDao {
+    @Query(
+        "SELECT * FROM tickets " +
+            "ORDER BY CASE status WHEN 'OPEN' THEN 3 WHEN 'IN_PROGRESS' THEN 2 ELSE 1 END DESC, createdAt DESC"
+    )
+    fun getAllTickets(): List<TicketEntity>
+
+    @Query("SELECT COUNT(*) FROM tickets")
+    fun getTicketCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insert(ticket: TicketEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertAll(tickets: List<TicketEntity>)
+
+    @Query("UPDATE tickets SET status = :status, handledBy = :handledBy, updatedAt = :updatedAt WHERE id = :id")
+    fun updateStatus(id: Long, status: String, handledBy: String?, updatedAt: Long): Int
+
+    @Query("DELETE FROM tickets WHERE id = :id")
+    fun deleteById(id: Long): Int
+}
+

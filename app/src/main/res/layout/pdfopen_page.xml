@@ -53,6 +53,19 @@
             android:visibility="gone"
             tools:text="4 oldal"
             tools:visibility="visible" />
+
+        <ImageButton
+            android:id="@+id/btnReportPdfIssue"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_user_badge"
+            android:contentDescription="Hibajelzés"
+            android:padding="9dp"
+            android:src="@drawable/ic_ticket"
+            android:visibility="gone"
+            app:tint="@color/accent_warning"
+            tools:visibility="visible" />
     </LinearLayout>
 
     <View

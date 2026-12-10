@@ -1,15 +1,18 @@
 package hu.unicon.szakdoga.adapter
 
+import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
 import hu.unicon.szakdoga.R
 import hu.unicon.szakdoga.model.Material
 
 class MaterialAdapter(
-    private var items: List<Material> = emptyList()
+    private var items: List<Material> = emptyList(),
+    private val onReportShortage: ((Material) -> Unit)? = null,
 ) : RecyclerView.Adapter<MaterialAdapter.MaterialViewHolder>() {
 
     fun updateItems(newItems: List<Material>) {
@@ -23,7 +26,7 @@ class MaterialAdapter(
     }
 
     override fun onBindViewHolder(holder: MaterialViewHolder, position: Int) {
-        holder.bind(items[position])
+        holder.bind(items[position], onReportShortage)
     }
 
     override fun getItemCount(): Int = items.size
@@ -33,8 +36,10 @@ class MaterialAdapter(
         private val skuTextView: TextView = itemView.findViewById(R.id.materialSku)
         private val categoryTextView: TextView = itemView.findViewById(R.id.materialCategory)
         private val detailsTextView: TextView = itemView.findViewById(R.id.materialDetails)
+        private val reportButton: MaterialButton = itemView.findViewById(R.id.btnReportShortage)
 
-        fun bind(material: Material) {
+        @SuppressLint("SetTextI18n")
+        fun bind(material: Material, onReportShortage: ((Material) -> Unit)?) {
             nameTextView.text = material.name
 
             if (!material.skuCode.isNullOrEmpty()) {
@@ -42,6 +47,13 @@ class MaterialAdapter(
                 skuTextView.visibility = View.VISIBLE
             } else {
                 skuTextView.visibility = View.GONE
+            }
+
+            if (onReportShortage != null) {
+                reportButton.visibility = View.VISIBLE
+                reportButton.setOnClickListener { onReportShortage(material) }
+            } else {
+                reportButton.visibility = View.GONE
             }
 
             if (!material.categoryName.isNullOrEmpty()) {

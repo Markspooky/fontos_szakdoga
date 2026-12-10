@@ -24,19 +24,50 @@
             android:textSize="19sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/materialSku"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_sku_badge"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
-            android:textColor="@color/accent_sku_text"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:typeface="monospace"
-            android:visibility="gone" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/materialSku"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_sku_badge"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:textColor="@color/accent_sku_text"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:typeface="monospace"
+                android:visibility="gone" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnReportShortage"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:letterSpacing="0"
+                android:paddingHorizontal="10dp"
+                android:text="Hiányjelzés"
+                android:textAllCaps="false"
+                android:textColor="@color/accent_warning"
+                android:textSize="12sp"
+                android:visibility="gone"
+                app:backgroundTint="@color/surface_card_elevated"
+                app:cornerRadius="8dp"
+                app:strokeColor="@color/surface_card_stroke"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/materialCategory"

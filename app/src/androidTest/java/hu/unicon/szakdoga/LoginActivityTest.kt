@@ -57,7 +57,7 @@ class LoginActivityTest {
             onView(withId(R.id.btnQuickAdmin)).perform(click())
             Thread.sleep(500)
             onView(withId(R.id.userBadgeTextView)).check(matches(withSubstring("(Admin)")))
-            onView(withId(R.id.load_config_button)).check(matches(isDisplayed()))
+            onView(withId(R.id.menubutton)).check(matches(isDisplayed()))
         }
     }
 
@@ -67,7 +67,7 @@ class LoginActivityTest {
             onView(withId(R.id.btnQuickWorker)).perform(click())
             Thread.sleep(500)
             onView(withId(R.id.userBadgeTextView)).check(matches(withSubstring("(Dolgozó)")))
-            onView(withId(R.id.load_config_button)).check(matches(withEffectiveVisibility(Visibility.GONE)))
+            onView(withId(R.id.menubutton)).check(matches(withEffectiveVisibility(Visibility.GONE)))
         }
     }
 
@@ -77,7 +77,7 @@ class LoginActivityTest {
             onView(withId(R.id.btnQuickMuszi)).perform(click())
             Thread.sleep(500)
             onView(withId(R.id.userBadgeTextView)).check(matches(withSubstring("(Műszakvezető)")))
-            onView(withId(R.id.load_config_button)).check(matches(withEffectiveVisibility(Visibility.GONE)))
+            onView(withId(R.id.menubutton)).check(matches(withEffectiveVisibility(Visibility.GONE)))
         }
     }
 

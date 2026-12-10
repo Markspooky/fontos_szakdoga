@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import hu.unicon.szakdoga.model.RolePermission
 import hu.unicon.szakdoga.model.User
 import hu.unicon.szakdoga.model.UserRole
+import hu.unicon.szakdoga.util.SessionTimeoutManager
 
 object UserSession {
     private const val PREFS_NAME = "user_session_prefs"
@@ -25,11 +26,13 @@ object UserSession {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val json = gson.toJson(user)
         prefs.edit().putString(KEY_CURRENT_USER, json).apply()
+        SessionTimeoutManager.startOrReset()
     }
 
     fun logout(context: Context) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().remove(KEY_CURRENT_USER).apply()
+        SessionTimeoutManager.stop()
     }
 
     fun isLoggedIn(context: Context): Boolean = getUser(context) != null
@@ -46,6 +49,9 @@ object UserSession {
 
     fun canManageAnnouncements(context: Context): Boolean =
         hasPermission(context, RolePermission.MANAGE_ANNOUNCEMENTS)
+
+    fun canReportTickets(context: Context): Boolean =
+        hasPermission(context, RolePermission.REPORT_TICKET)
 
     fun canManageTickets(context: Context): Boolean =
         hasPermission(context, RolePermission.MANAGE_TICKETS)

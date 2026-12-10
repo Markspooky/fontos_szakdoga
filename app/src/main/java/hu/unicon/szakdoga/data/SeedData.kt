@@ -7,6 +7,9 @@ import hu.unicon.szakdoga.model.CreateAnnouncementRequest
 import hu.unicon.szakdoga.model.Document
 import hu.unicon.szakdoga.model.Folder
 import hu.unicon.szakdoga.model.Material
+import hu.unicon.szakdoga.model.Ticket
+import hu.unicon.szakdoga.model.TicketCategory
+import hu.unicon.szakdoga.model.TicketStatus
 import hu.unicon.szakdoga.model.User
 import hu.unicon.szakdoga.model.UserRole
 import java.util.Locale
@@ -183,6 +186,35 @@ object SeedData {
             authorName = "Rendszergazda",
             createdAt = nowMillis - 12 * CreateAnnouncementRequest.MILLIS_PER_HOUR,
             expiresAt = null,
+        ),
+    )
+
+    // ---------------------------------------------------------------- Hibabejelentések (Ticket System)
+
+    fun defaultTickets(nowMillis: Long = System.currentTimeMillis()): List<Ticket> = listOf(
+        Ticket(
+            id = 1L,
+            title = "Készlethiány: Aman Gütermann 120",
+            description = "A 2-es varrósoron már csak 3 orsó piros varrócérna maradt a délutáni műszakra.",
+            category = TicketCategory.MATERIAL_SHORTAGE.name,
+            status = TicketStatus.OPEN.name,
+            reporterName = "Szabó János",
+            relatedItemRef = "SKU: GUT-120-RED • Aman Gütermann 120",
+            handledBy = null,
+            createdAt = nowMillis - 3 * CreateAnnouncementRequest.MILLIS_PER_HOUR,
+            updatedAt = nowMillis - 3 * CreateAnnouncementRequest.MILLIS_PER_HOUR,
+        ),
+        Ticket(
+            id = 2L,
+            title = "Dokumentáció észrevétel: Kabát Szabásminta Terv",
+            description = "Az XL-es ujjhossz tűrésértéke a 2. oldalon eltér a papíralapú gyártási laptól.",
+            category = TicketCategory.DOC_ISSUE.name,
+            status = TicketStatus.IN_PROGRESS.name,
+            reporterName = "Szabó János",
+            relatedItemRef = "PDF: Kabát Szabásminta Terv",
+            handledBy = "Kovács Péter",
+            createdAt = nowMillis - 7 * CreateAnnouncementRequest.MILLIS_PER_HOUR,
+            updatedAt = nowMillis - CreateAnnouncementRequest.MILLIS_PER_HOUR,
         ),
     )
 }

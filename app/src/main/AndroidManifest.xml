@@ -32,6 +32,9 @@
             android:name=".NoticeBoardActivity"
             android:exported="false" />
         <activity
+            android:name=".TicketBoardActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>

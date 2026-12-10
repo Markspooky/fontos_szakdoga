@@ -14,7 +14,7 @@
         android:paddingHorizontal="20dp"
         android:paddingVertical="12dp">
 
-        <!-- Native Android Top Bar: Settings icon | Active DB indicator | Logout icon -->
+        <!-- Native Android Top Bar: Settings icon (Admin) | Spacer | Logout icon -->
         <LinearLayout
             android:id="@+id/topBar"
             android:layout_width="0dp"
@@ -37,32 +37,41 @@
                 android:padding="10dp"
                 android:src="@drawable/ic_settings" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/load_config_button"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_marginHorizontal="6dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:gravity="start|center_vertical"
-                android:letterSpacing="0"
-                android:onClick="selectConfigFromJsonFile"
-                android:paddingHorizontal="12dp"
-                android:singleLine="true"
-                android:text="Oracle REST"
-                android:textAllCaps="false"
-                android:textColor="@color/text_muted"
-                android:textSize="13sp"
-                app:backgroundTint="@color/surface_card"
-                app:cornerRadius="8dp" />
-
             <View
                 android:id="@+id/topBarSpacer"
                 android:layout_width="0dp"
                 android:layout_height="0dp"
-                android:layout_weight="1"
-                android:visibility="gone" />
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:id="@+id/sessionTimerContainer"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_timer_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp">
+
+                <ImageView
+                    android:id="@+id/ivSessionTimerIcon"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginEnd="6dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_timer"
+                    app:tint="@color/primary_light" />
+
+                <TextView
+                    android:id="@+id/tvSessionTimer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="10:00"
+                    android:textColor="@color/text_muted"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:typeface="monospace" />
+            </LinearLayout>
 
             <ImageButton
                 android:id="@+id/logoutButton"
@@ -356,6 +365,7 @@
                     android:id="@+id/uzenofalCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
                     android:clickable="true"
                     android:focusable="true"
                     android:onClick="openNoticeBoard"
@@ -417,6 +427,83 @@
                             android:paddingVertical="3dp"
                             android:text="0"
                             android:textColor="@color/accent_sku_text"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:contentDescription="Megnyitás"
+                            android:src="@drawable/ic_chevron_right" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Module Tile 4: Ticket / Issue Reporting Board -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/hibajegyekCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:onClick="openTicketBoard"
+                    app:cardBackgroundColor="@color/surface_card"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:rippleColor="#26FFFFFF"
+                    app:strokeColor="@color/surface_card_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="16dp">
+
+                        <ImageView
+                            android:layout_width="46dp"
+                            android:layout_height="46dp"
+                            android:layout_marginEnd="16dp"
+                            android:background="@drawable/bg_sku_badge"
+                            android:contentDescription="Hibabejelentések"
+                            android:padding="11dp"
+                            android:src="@drawable/ic_ticket"
+                            app:tint="@color/primary_light" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Hibabejelentések"
+                                android:textColor="@color/text_primary"
+                                android:textSize="18sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Anyaghiány és üzemi hibák bejelentése"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvMainTicketBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="10dp"
+                            android:background="@drawable/bg_priority_badge"
+                            android:paddingHorizontal="9dp"
+                            android:paddingVertical="3dp"
+                            android:text="0"
+                            android:textColor="@color/accent_warning"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:visibility="gone" />

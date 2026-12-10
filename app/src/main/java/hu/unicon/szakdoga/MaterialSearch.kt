@@ -13,23 +13,26 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
 import hu.unicon.szakdoga.adapter.MaterialAdapter
+import hu.unicon.szakdoga.api.UserSession
+import hu.unicon.szakdoga.model.Material
+import hu.unicon.szakdoga.model.TicketCategory
 import hu.unicon.szakdoga.repository.RepositoryProvider
+import hu.unicon.szakdoga.util.TicketDialogHelper
 
-class MaterialSearch : AppCompatActivity() {
+class MaterialSearch : BaseAuthenticatedActivity() {
     private var searchEditText: EditText? = null
     private var recyclerView: RecyclerView? = null
     private var loader: ProgressBar? = null
     private var emptyStateTextView: TextView? = null
     private var resultCountTextView: TextView? = null
 
-    private val materialAdapter = MaterialAdapter()
+    private lateinit var materialAdapter: MaterialAdapter
     private val searchHandler = Handler(Looper.getMainLooper())
     private var searchRunnable: Runnable? = null
 
@@ -55,6 +58,27 @@ class MaterialSearch : AppCompatActivity() {
         loader = findViewById(R.id.loader)
         emptyStateTextView = findViewById(R.id.emptyStateTextView)
         resultCountTextView = findViewById(R.id.resultCountTextView)
+
+        val reportCallback: ((Material) -> Unit)? = if (UserSession.canReportTickets(this)) {
+            { material ->
+                val ref = if (!material.skuCode.isNullOrBlank()) {
+                    "SKU: ${material.skuCode} • ${material.name}"
+                } else {
+                    material.name
+                }
+                TicketDialogHelper.showReportDialog(
+                    activity = this,
+                    options = TicketDialogHelper.PreFillOptions(
+                        defaultCategory = TicketCategory.MATERIAL_SHORTAGE,
+                        prefilledTitle = "Készlethiány: ${material.name}",
+                        relatedItemRef = ref,
+                    ),
+                )
+            }
+        } else {
+            null
+        }
+        materialAdapter = MaterialAdapter(onReportShortage = reportCallback)
 
         recyclerView?.layoutManager = LinearLayoutManager(this)
         recyclerView?.adapter = materialAdapter

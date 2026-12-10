@@ -8,13 +8,18 @@ import hu.unicon.szakdoga.analytics.Stopwatch
 import hu.unicon.szakdoga.data.SamplePdf
 import hu.unicon.szakdoga.db.AnnouncementEntity
 import hu.unicon.szakdoga.db.AppDatabase
+import hu.unicon.szakdoga.db.TicketEntity
 import hu.unicon.szakdoga.model.Announcement
 import hu.unicon.szakdoga.model.AnnouncementPriority
 import hu.unicon.szakdoga.model.Category
 import hu.unicon.szakdoga.model.CreateAnnouncementRequest
+import hu.unicon.szakdoga.model.CreateTicketRequest
 import hu.unicon.szakdoga.model.Document
 import hu.unicon.szakdoga.model.Folder
 import hu.unicon.szakdoga.model.Material
+import hu.unicon.szakdoga.model.Ticket
+import hu.unicon.szakdoga.model.TicketCategory
+import hu.unicon.szakdoga.model.TicketStatus
 import hu.unicon.szakdoga.model.User
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.ResponseBody
@@ -248,6 +253,108 @@ class LocalSqliteRepository(private val context: Context) : AppRepository {
                     callback(Result.success(true))
                 } else {
                     callback(Result.failure(Exception("A közlemény nem található (#$id)")))
+                }
+            }
+        }
+    }
+
+    override fun getTickets(callback: (Result<List<Ticket>>) -> Unit) {
+        executor.execute {
+            val stopwatch = Stopwatch()
+            val list = db.ticketDao().getAllTickets().map { it.toModel() }
+
+            mainHandler.post {
+                AnalyticsManager.trackOperation(context, "GET_TICKETS", DataSourceMode.LOCAL_SQLITE, stopwatch.elapsedNanos(), true)
+                callback(Result.success(list))
+            }
+        }
+    }
+
+    override fun createTicket(
+        request: CreateTicketRequest,
+        callback: (Result<Ticket>) -> Unit,
+    ) {
+        executor.execute {
+            val stopwatch = Stopwatch()
+            val now = System.currentTimeMillis()
+            val canonicalCategory = TicketCategory.fromValue(request.category).name
+            val entity = TicketEntity(
+                title = request.title.trim(),
+                description = request.description.trim(),
+                category = canonicalCategory,
+                status = TicketStatus.OPEN.name,
+                reporterName = request.reporterName.trim(),
+                relatedItemRef = request.relatedItemRef?.trim()?.takeIf { it.isNotEmpty() },
+                handledBy = null,
+                createdAt = now,
+                updatedAt = now,
+            )
+            val newId = db.ticketDao().insert(entity)
+            val created = entity.copy(id = newId).toModel()
+
+            mainHandler.post {
+                AnalyticsManager.trackOperation(
+                    context,
+                    "CREATE_TICKET",
+                    DataSourceMode.LOCAL_SQLITE,
+                    stopwatch.elapsedNanos(),
+                    true,
+                    canonicalCategory,
+                )
+                callback(Result.success(created))
+            }
+        }
+    }
+
+    override fun updateTicketStatus(
+        id: Long,
+        status: TicketStatus,
+        handledBy: String?,
+        callback: (Result<Boolean>) -> Unit,
+    ) {
+        executor.execute {
+            val stopwatch = Stopwatch()
+            val now = System.currentTimeMillis()
+            val affected = db.ticketDao().updateStatus(id, status.name, handledBy, now)
+            val updated = affected > 0
+
+            mainHandler.post {
+                AnalyticsManager.trackOperation(
+                    context,
+                    "UPDATE_TICKET_STATUS",
+                    DataSourceMode.LOCAL_SQLITE,
+                    stopwatch.elapsedNanos(),
+                    updated,
+                    "${id}:${status.name}",
+                )
+                if (updated) {
+                    callback(Result.success(true))
+                } else {
+                    callback(Result.failure(Exception("A hibajegy nem található (#$id)")))
+                }
+            }
+        }
+    }
+
+    override fun deleteTicket(id: Long, callback: (Result<Boolean>) -> Unit) {
+        executor.execute {
+            val stopwatch = Stopwatch()
+            val affected = db.ticketDao().deleteById(id)
+            val deleted = affected > 0
+
+            mainHandler.post {
+                AnalyticsManager.trackOperation(
+                    context,
+                    "DELETE_TICKET",
+                    DataSourceMode.LOCAL_SQLITE,
+                    stopwatch.elapsedNanos(),
+                    deleted,
+                    id.toString(),
+                )
+                if (deleted) {
+                    callback(Result.success(true))
+                } else {
+                    callback(Result.failure(Exception("A hibajegy nem található (#$id)")))
                 }
             }
         }

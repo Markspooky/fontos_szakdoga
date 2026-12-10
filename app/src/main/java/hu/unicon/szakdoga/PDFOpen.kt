@@ -9,15 +9,17 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.alamin5g.pdf.PDFView.FitPolicy
 import com.alamin5g.pdf.scroll.DefaultScrollHandle
+import hu.unicon.szakdoga.api.UserSession
 import hu.unicon.szakdoga.databinding.PdfopenPageBinding
+import hu.unicon.szakdoga.model.TicketCategory
+import hu.unicon.szakdoga.util.TicketDialogHelper
 
-class PDFOpen : AppCompatActivity() {
+class PDFOpen : BaseAuthenticatedActivity() {
     private lateinit var binding: PdfopenPageBinding
 
     private var documentId: Long = -1
@@ -47,6 +49,20 @@ class PDFOpen : AppCompatActivity() {
         binding.title.text = resolvedTitle
 
         binding.btnBack.setOnClickListener { finish() }
+
+        if (UserSession.canReportTickets(this)) {
+            binding.btnReportPdfIssue.visibility = View.VISIBLE
+            binding.btnReportPdfIssue.setOnClickListener {
+                TicketDialogHelper.showReportDialog(
+                    activity = this,
+                    options = TicketDialogHelper.PreFillOptions(
+                        defaultCategory = TicketCategory.DOC_ISSUE,
+                        prefilledTitle = "Dokumentáció észrevétel: $resolvedTitle",
+                        relatedItemRef = "PDF: $resolvedTitle",
+                    ),
+                )
+            }
+        }
 
         val uriString = intent.getStringExtra("PDF_URI")
         if (!uriString.isNullOrBlank()) {

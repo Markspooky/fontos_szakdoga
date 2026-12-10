@@ -5,10 +5,14 @@ import hu.unicon.szakdoga.model.ArchiveAnnouncementRequest
 import hu.unicon.szakdoga.model.ArchiveResponse
 import hu.unicon.szakdoga.model.Category
 import hu.unicon.szakdoga.model.CreateAnnouncementRequest
+import hu.unicon.szakdoga.model.CreateTicketRequest
 import hu.unicon.szakdoga.model.DeleteResponse
 import hu.unicon.szakdoga.model.Document
 import hu.unicon.szakdoga.model.Folder
 import hu.unicon.szakdoga.model.Material
+import hu.unicon.szakdoga.model.StatusUpdateResponse
+import hu.unicon.szakdoga.model.Ticket
+import hu.unicon.szakdoga.model.UpdateTicketStatusRequest
 import hu.unicon.szakdoga.model.User
 import okhttp3.ResponseBody
 import retrofit2.Call
@@ -62,4 +66,19 @@ interface ApiService {
 
     @DELETE("announcements/{id}")
     fun deleteAnnouncement(@Path("id") id: Long): Call<DeleteResponse>
+
+    @GET("tickets")
+    fun getTickets(): Call<List<Ticket>>
+
+    @POST("tickets")
+    fun createTicket(@Body request: CreateTicketRequest): Call<Ticket>
+
+    @PATCH("tickets/{id}/status")
+    fun updateTicketStatus(
+        @Path("id") id: Long,
+        @Body request: UpdateTicketStatusRequest,
+    ): Call<StatusUpdateResponse>
+
+    @DELETE("tickets/{id}")
+    fun deleteTicket(@Path("id") id: Long): Call<DeleteResponse>
 }

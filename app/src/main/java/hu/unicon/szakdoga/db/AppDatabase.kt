@@ -17,8 +17,9 @@ import hu.unicon.szakdoga.data.SeedData
         DocumentEntity::class,
         PerformanceMetricEntity::class,
         AnnouncementEntity::class,
+        TicketEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -30,6 +31,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun documentDao(): DocumentDao
     abstract fun performanceMetricDao(): PerformanceMetricDao
     abstract fun announcementDao(): AnnouncementDao
+    abstract fun ticketDao(): TicketDao
 
     companion object {
         @Volatile
@@ -62,13 +64,31 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        /**
-         * Migráció v4 → v5:
-         * - Hozzáadja az `isArchived` oszlopot az `announcements` táblához a jobbra húzásos archiválás támogatásához.
-         */
         val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `announcements` ADD COLUMN `isArchived` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /**
+         * Migráció v5 → v6:
+         * - Létrehozza a `tickets` táblát az üzemi hibabejelentések / hiányjelzések tárolásához.
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `tickets` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`description` TEXT NOT NULL, " +
+                        "`category` TEXT NOT NULL, " +
+                        "`status` TEXT NOT NULL, " +
+                        "`reporterName` TEXT NOT NULL, " +
+                        "`relatedItemRef` TEXT, " +
+                        "`handledBy` TEXT, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
+                )
             }
         }
 
@@ -79,7 +99,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "app_sqlite_database.db",
                 )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .fallbackToDestructiveMigration()
                     .allowMainThreadQueries()
                     .build()
@@ -114,6 +134,10 @@ abstract class AppDatabase : RoomDatabase() {
 
             if (db.announcementDao().getAnnouncementCount() == 0) {
                 db.announcementDao().insertAll(SeedData.defaultAnnouncements().map(AnnouncementEntity::fromModel))
+            }
+
+            if (db.ticketDao().getTicketCount() == 0) {
+                db.ticketDao().insertAll(SeedData.defaultTickets().map(TicketEntity::fromModel))
             }
         }
     }

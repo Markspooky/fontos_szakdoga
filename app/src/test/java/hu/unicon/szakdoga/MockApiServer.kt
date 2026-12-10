@@ -5,8 +5,16 @@ import hu.unicon.szakdoga.data.SamplePdf
 import hu.unicon.szakdoga.data.SeedData
 import hu.unicon.szakdoga.model.Announcement
 import hu.unicon.szakdoga.model.AnnouncementPriority
+import hu.unicon.szakdoga.model.ArchiveAnnouncementRequest
+import hu.unicon.szakdoga.model.ArchiveResponse
 import hu.unicon.szakdoga.model.CreateAnnouncementRequest
+import hu.unicon.szakdoga.model.CreateTicketRequest
 import hu.unicon.szakdoga.model.DeleteResponse
+import hu.unicon.szakdoga.model.StatusUpdateResponse
+import hu.unicon.szakdoga.model.Ticket
+import hu.unicon.szakdoga.model.TicketCategory
+import hu.unicon.szakdoga.model.TicketStatus
+import hu.unicon.szakdoga.model.UpdateTicketStatusRequest
 import hu.unicon.szakdoga.model.User
 import hu.unicon.szakdoga.model.UserRole
 import java.io.BufferedInputStream
@@ -33,6 +41,8 @@ class MockApiServer {
         private val gson = Gson()
         private val announcements = CopyOnWriteArrayList(SeedData.defaultAnnouncements())
         private val announcementIdGenerator = AtomicLong(100L)
+        private val tickets = CopyOnWriteArrayList(SeedData.defaultTickets())
+        private val ticketIdGenerator = AtomicLong(100L)
 
         @JvmStatic
         fun main(args: Array<String>) {
@@ -44,6 +54,7 @@ class MockApiServer {
             println("  Emulátorból: http://10.0.2.2:$port/api/")
             println("  Cérnák száma: ${SeedData.materials.size}")
             println("  Kezdeti közlemények: ${announcements.size}")
+            println("  Kezdeti hibajegyek: ${tickets.size}")
             println("==================================================")
 
             while (true) {
@@ -105,13 +116,10 @@ class MockApiServer {
                     }
                     sendJsonResponse(outputStream, gson.toJson(user))
                 }
-                path == "/api/categories" -> {
-                    sendJsonResponse(outputStream, gson.toJson(SeedData.categories))
-                }
+                path == "/api/categories" -> sendJsonResponse(outputStream, gson.toJson(SeedData.categories))
                 path == "/api/materials" -> {
                     val search = getQueryParam(pathWithQuery, "search")
-                    val filtered = SeedData.searchMaterials(search)
-                    sendJsonResponse(outputStream, gson.toJson(filtered))
+                    sendJsonResponse(outputStream, gson.toJson(SeedData.searchMaterials(search)))
                 }
                 path.startsWith("/api/materials/") -> {
                     val id = path.removePrefix("/api/materials/").toLongOrNull()
@@ -127,9 +135,7 @@ class MockApiServer {
                     val parentId = if (parentIdStr.isNullOrBlank() || parentIdStr == "null") null else parentIdStr.toLongOrNull()
                     sendJsonResponse(outputStream, gson.toJson(SeedData.foldersByParent(parentId)))
                 }
-                path.endsWith("/download") -> {
-                    sendPdfResponse(outputStream, SamplePdf.bytes())
-                }
+                path.endsWith("/download") -> sendPdfResponse(outputStream, SamplePdf.bytes())
                 path == "/api/documents/search" -> {
                     val query = getQueryParam(pathWithQuery, "query").orEmpty()
                     sendJsonResponse(outputStream, gson.toJson(SeedData.searchDocuments(query)))
@@ -139,20 +145,34 @@ class MockApiServer {
                     val folderId = if (folderIdStr.isNullOrBlank() || folderIdStr == "null") null else folderIdStr.toLongOrNull()
                     sendJsonResponse(outputStream, gson.toJson(SeedData.documentsByFolder(folderId)))
                 }
+                path.startsWith("/api/announcements") -> {
+                    routeAnnouncements(method, path, pathWithQuery, bodyText, outputStream)
+                }
+                path.startsWith("/api/tickets") -> {
+                    routeTickets(method, path, bodyText, outputStream)
+                }
+                else -> sendJsonResponse(outputStream, "[]")
+            }
+        }
+
+        private fun routeAnnouncements(
+            method: String,
+            path: String,
+            pathWithQuery: String,
+            bodyText: String,
+            outputStream: OutputStream,
+        ) {
+            when {
                 path == "/api/announcements" && method == "GET" -> {
                     val wantArchived = getQueryParam(pathWithQuery, "archived") == "true"
                     val now = System.currentTimeMillis()
                     val filtered = if (wantArchived) {
-                        announcements
-                            .filter { it.isArchived }
-                            .sortedByDescending { it.createdAt }
+                        announcements.filter { it.isArchived }.sortedByDescending { it.createdAt }
                     } else {
-                        announcements
-                            .filter { it.isActive(now) }
-                            .sortedWith(
-                                compareByDescending<Announcement> { it.priorityLevel.weight }
-                                    .thenByDescending { it.createdAt }
-                            )
+                        announcements.filter { it.isActive(now) }.sortedWith(
+                            compareByDescending<Announcement> { it.priorityLevel.weight }
+                                .thenByDescending { it.createdAt }
+                        )
                     }
                     sendJsonResponse(outputStream, gson.toJson(filtered))
                 }
@@ -173,33 +193,81 @@ class MockApiServer {
                     sendJsonResponse(outputStream, gson.toJson(created), status = "201 Created")
                 }
                 path.startsWith("/api/announcements/") && path.endsWith("/archive") && method == "PATCH" -> {
-                    val idStr = path.removePrefix("/api/announcements/").removeSuffix("/archive")
-                    val id = idStr.toLongOrNull()
-                    val req = gson.fromJson(bodyText, hu.unicon.szakdoga.model.ArchiveAnnouncementRequest::class.java)
+                    val id = path.removePrefix("/api/announcements/").removeSuffix("/archive").toLongOrNull()
+                    val req = gson.fromJson(bodyText, ArchiveAnnouncementRequest::class.java)
                     val idx = if (id != null) announcements.indexOfFirst { it.id == id } else -1
                     if (idx >= 0) {
                         announcements[idx] = announcements[idx].copy(isArchived = req.archived)
-                        sendJsonResponse(outputStream, gson.toJson(hu.unicon.szakdoga.model.ArchiveResponse(true)))
+                        sendJsonResponse(outputStream, gson.toJson(ArchiveResponse(true)))
                     } else {
-                        sendJsonResponse(
-                            outputStream,
-                            gson.toJson(hu.unicon.szakdoga.model.ArchiveResponse(false)),
-                            status = "404 Not Found"
-                        )
+                        sendJsonResponse(outputStream, gson.toJson(ArchiveResponse(false)), status = "404 Not Found")
                     }
                 }
                 path.startsWith("/api/announcements/") && method == "DELETE" -> {
                     val id = path.removePrefix("/api/announcements/").toLongOrNull()
                     val removed = id != null && announcements.removeIf { it.id == id }
-                    if (removed) {
-                        sendJsonResponse(outputStream, gson.toJson(DeleteResponse(true)))
+                    val status = if (removed) "200 OK" else "404 Not Found"
+                    sendJsonResponse(outputStream, gson.toJson(DeleteResponse(removed)), status = status)
+                }
+                else -> sendJsonResponse(outputStream, "[]")
+            }
+        }
+
+        private fun routeTickets(
+            method: String,
+            path: String,
+            bodyText: String,
+            outputStream: OutputStream,
+        ) {
+            when {
+                path == "/api/tickets" && method == "GET" -> {
+                    val sorted = tickets.sortedWith(
+                        compareByDescending<Ticket> { it.ticketStatus.sortWeight }
+                            .thenByDescending { it.createdAt }
+                    )
+                    sendJsonResponse(outputStream, gson.toJson(sorted))
+                }
+                path == "/api/tickets" && method == "POST" -> {
+                    val req = gson.fromJson(bodyText, CreateTicketRequest::class.java)
+                    val now = System.currentTimeMillis()
+                    val created = Ticket(
+                        id = ticketIdGenerator.incrementAndGet(),
+                        title = req.title.trim(),
+                        description = req.description.trim(),
+                        category = TicketCategory.fromValue(req.category).name,
+                        status = TicketStatus.OPEN.name,
+                        reporterName = req.reporterName.trim(),
+                        relatedItemRef = req.relatedItemRef?.trim()?.takeIf { it.isNotEmpty() },
+                        handledBy = null,
+                        createdAt = now,
+                        updatedAt = now,
+                    )
+                    tickets.add(created)
+                    sendJsonResponse(outputStream, gson.toJson(created), status = "201 Created")
+                }
+                path.startsWith("/api/tickets/") && path.endsWith("/status") && method == "PATCH" -> {
+                    val id = path.removePrefix("/api/tickets/").removeSuffix("/status").toLongOrNull()
+                    val req = gson.fromJson(bodyText, UpdateTicketStatusRequest::class.java)
+                    val idx = if (id != null) tickets.indexOfFirst { it.id == id } else -1
+                    if (idx >= 0) {
+                        val canonicalStatus = TicketStatus.fromValue(req.status).name
+                        tickets[idx] = tickets[idx].copy(
+                            status = canonicalStatus,
+                            handledBy = req.handledBy,
+                            updatedAt = System.currentTimeMillis(),
+                        )
+                        sendJsonResponse(outputStream, gson.toJson(StatusUpdateResponse(true)))
                     } else {
-                        sendJsonResponse(outputStream, gson.toJson(DeleteResponse(false)), status = "404 Not Found")
+                        sendJsonResponse(outputStream, gson.toJson(StatusUpdateResponse(false)), status = "404 Not Found")
                     }
                 }
-                else -> {
-                    sendJsonResponse(outputStream, "[]")
+                path.startsWith("/api/tickets/") && method == "DELETE" -> {
+                    val id = path.removePrefix("/api/tickets/").toLongOrNull()
+                    val removed = id != null && tickets.removeIf { it.id == id }
+                    val status = if (removed) "200 OK" else "404 Not Found"
+                    sendJsonResponse(outputStream, gson.toJson(DeleteResponse(removed)), status = status)
                 }
+                else -> sendJsonResponse(outputStream, "[]")
             }
         }
 

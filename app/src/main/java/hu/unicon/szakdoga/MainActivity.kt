@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.animation.AnimationUtils
-import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -19,7 +18,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -36,12 +34,11 @@ import hu.unicon.szakdoga.model.UserRole
 import hu.unicon.szakdoga.repository.DataSourceMode
 import hu.unicon.szakdoga.repository.DataSourcePreferences
 import hu.unicon.szakdoga.repository.RepositoryProvider
+import hu.unicon.szakdoga.util.watchUserInteraction
 import java.util.Locale
 
-class MainActivity : AppCompatActivity() {
-    private var configButton: Button? = null
+class MainActivity : BaseAuthenticatedActivity() {
     private var menuButton: ImageView? = null
-    private var topBarSpacer: View? = null
     private var userBadgeTextView: TextView? = null
 
     @SuppressLint("SetTextI18n")
@@ -61,9 +58,7 @@ class MainActivity : AppCompatActivity() {
 
         setupWindowInsets()
 
-        configButton = findViewById(R.id.load_config_button)
         menuButton = findViewById(R.id.menubutton)
-        topBarSpacer = findViewById(R.id.topBarSpacer)
         userBadgeTextView = findViewById(R.id.userBadgeTextView)
 
         val currentUser = UserSession.getUser(this)
@@ -78,16 +73,7 @@ class MainActivity : AppCompatActivity() {
             showPermissionsMatrixDialog()
         }
 
-        if (UserSession.isAdmin(this)) {
-            configButton?.visibility = View.VISIBLE
-            menuButton?.visibility = View.VISIBLE
-            topBarSpacer?.visibility = View.GONE
-            updateConfigButtonText()
-        } else {
-            configButton?.visibility = View.GONE
-            menuButton?.visibility = View.GONE
-            topBarSpacer?.visibility = View.VISIBLE
-        }
+        menuButton?.visibility = if (UserSession.isAdmin(this)) View.VISIBLE else View.GONE
 
         runEntranceAnimations()
     }
@@ -96,6 +82,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (UserSession.isLoggedIn(this)) {
             refreshAnnouncementPreview()
+            refreshTicketBadge()
         }
     }
 
@@ -122,16 +109,36 @@ class MainActivity : AppCompatActivity() {
         val belepes = findViewById<View>(R.id.belepes)
         val pdfek = findViewById<View>(R.id.pdfek)
         val uzenofal = findViewById<View>(R.id.uzenofalCard)
+        val hibajegyek = findViewById<View>(R.id.hibajegyekCard)
 
         val anim1 = AnimationUtils.loadAnimation(this, R.anim.fade_in_slide_up)
         val anim2 = AnimationUtils.loadAnimation(this, R.anim.fade_in_slide_up).apply { startOffset = 80 }
         val anim3 = AnimationUtils.loadAnimation(this, R.anim.fade_in_slide_up).apply { startOffset = 150 }
         val anim4 = AnimationUtils.loadAnimation(this, R.anim.fade_in_slide_up).apply { startOffset = 220 }
+        val anim5 = AnimationUtils.loadAnimation(this, R.anim.fade_in_slide_up).apply { startOffset = 280 }
 
         title.startAnimation(anim1)
         belepes.startAnimation(anim2)
         pdfek.startAnimation(anim3)
         uzenofal?.startAnimation(anim4)
+        hibajegyek?.startAnimation(anim5)
+    }
+
+    private fun refreshTicketBadge() {
+        val badgeView = findViewById<TextView>(R.id.tvMainTicketBadge) ?: return
+        RepositoryProvider.getRepository(this).getTickets { result ->
+            result.onSuccess { tickets ->
+                val activeCount = tickets.count { it.isUnresolved }
+                if (activeCount > 0) {
+                    badgeView.text = activeCount.toString()
+                    badgeView.visibility = View.VISIBLE
+                } else {
+                    badgeView.visibility = View.GONE
+                }
+            }.onFailure {
+                badgeView.visibility = View.GONE
+            }
+        }
     }
 
     @SuppressLint("SetTextI18n")
@@ -255,15 +262,7 @@ class MainActivity : AppCompatActivity() {
             dialog.dismiss()
         }
         dialog.show()
-    }
-
-    private fun updateConfigButtonText() {
-        val currentMode = DataSourcePreferences.getMode(this)
-        configButton?.text = if (currentMode == DataSourceMode.ORACLE_REST) {
-            "Oracle REST"
-        } else {
-            "Helyi SQLite"
-        }
+        dialog.watchUserInteraction()
     }
 
     fun logoutUser(view: View?) {
@@ -278,12 +277,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun menuPoint(view: View?) {
-        if (UserSession.isAdmin(this)) {
-            showServerUrlDialog()
-        }
-    }
-
-    fun selectConfigFromJsonFile(view: View?) {
         if (UserSession.isAdmin(this)) {
             showServerUrlDialog()
         }
@@ -342,13 +335,14 @@ class MainActivity : AppCompatActivity() {
 
             DataSourcePreferences.setMode(this, selectedMode)
             RepositoryProvider.reset()
-            updateConfigButtonText()
             refreshAnnouncementPreview()
+            refreshTicketBadge()
             Toast.makeText(this, "Adatforrás átállítva: ${selectedMode.displayName}", Toast.LENGTH_SHORT).show()
             dialog.dismiss()
         }
 
         dialog.show()
+        dialog.watchUserInteraction()
     }
 
     @SuppressLint("SetTextI18n")
@@ -404,6 +398,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         dialog.show()
+        dialog.watchUserInteraction()
     }
 
     fun loggingIn(view: View?) {
@@ -416,5 +411,9 @@ class MainActivity : AppCompatActivity() {
 
     fun openNoticeBoard(view: View?) {
         startActivity(Intent(this, NoticeBoardActivity::class.java))
+    }
+
+    fun openTicketBoard(view: View?) {
+        startActivity(Intent(this, TicketBoardActivity::class.java))
     }
 }
