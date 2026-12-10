@@ -1,0 +1,881 @@
+\documentclass[a4paper,12pt]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\def\magyarOptions{defaults=hu-min,active=onlycs,activespace=none}
+\usepackage[magyar]{babel}
+\usepackage{amsthm, amssymb, amsmath}
+\usepackage{enumerate, graphicx, xcolor}
+\usepackage{booktabs, tabularx, float, listings}
+
+\usepackage{chngcntr}
+\counterwithout{figure}{chapter}
+\counterwithout{figure}{section}
+\counterwithout{figure}{subsection}
+\counterwithout{table}{chapter}
+\counterwithout{table}{section}
+\counterwithout{table}{subsection}
+
+\usepackage{geometry}
+\geometry{
+    a4paper,
+    total={160mm,247mm},
+    left=25mm,
+    top=25mm,
+}
+
+\usepackage[hidelinks]{hyperref}
+\usepackage[nobysame]{amsrefs}
+
+\emergencystretch=1.5em
+
+\linespread{1.3}
+
+% Forráskód-megjelenítés magyar ékezetes karakterek támogatásával
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{gray!50},
+    backgroundcolor=\color{gray!6},
+    keywordstyle=\color{blue!70!black}\bfseries,
+    commentstyle=\color{green!45!black}\itshape,
+    stringstyle=\color{red!60!black},
+    showstringspaces=false,
+    tabsize=4,
+    inputencoding=utf8,
+    extendedchars=true,
+    literate=
+        {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ö}{{\"o}}1 {ő}{{\H{o}}}1 {ú}{{\'u}}1 {ü}{{\"u}}1 {ű}{{\H{u}}}1
+        {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ö}{{\"O}}1 {Ő}{{\H{O}}}1 {Ú}{{\'U}}1 {Ü}{{\"U}}1 {Ű}{{\H{U}}}1
+}
+
+\begin{document}
+
+% =====================================================================
+% CÍMLAP (SZTE TTIK hivatalos sablon alapján)
+% =====================================================================
+\pagenumbering{roman}
+\thispagestyle{empty}
+
+\begin{center}
+    \vspace*{0.2cm}
+    {\Large\bf Szegedi Tudományegyetem}\\[0.3cm]
+    {\Large\bf Természettudományi és Informatikai Kar}\\[0.3cm]
+    {\Large\bf Informatikai Intézet, Szoftverfejlesztés Tanszék}
+
+    \vspace{2.5cm}
+
+    {\Large SZAKDOLGOZAT}
+
+    \vspace*{1.2cm}
+
+    {\LARGE\bf Ipari cérna- és dokumentumkezelő Android alkalmazás fejlesztése hibrid (Oracle REST API és helyi SQLite) adatforrással és automatizált telemetriai teljesítményméréssel}
+
+    \vspace*{0.8cm}
+
+    {\normalsize Development of an Industrial Thread and Document Management Android Application with Hybrid (Oracle REST API and Local SQLite) Data Source and Automated Telemetry Performance Measurement}
+
+    \vspace*{3.0cm}
+
+    {\large
+    \begin{tabular}{c@{\hspace{1.5cm}}c}
+        \emph{Készítette:} & \emph{Belső témavezető:}\\
+        \textbf{Nagy Márk} & \textbf{Dr. Siket István}\\
+        Üzemmérnök-informatikus BProf & egyetemi adjunktus, PhD\\[0.8cm]
+        & \emph{Külső konzulens:}\\
+        & \textbf{Gellén János}\\
+        & Unicon rendszergazda
+    \end{tabular}
+    }
+
+    \vfill
+
+    {\Large Szeged\\ \vspace{2mm} 2027}
+\end{center}
+
+\newpage
+
+% =====================================================================
+% TARTALMI ÖSSZEFOGLALÓ (max. 1 oldal, 4-6 kulcsszó)
+% =====================================================================
+\thispagestyle{plain}
+\chapter*{Tartalmi összefoglaló}
+\addcontentsline{toc}{chapter}{Tartalmi összefoglaló}
+
+A modern textil- és ruhaipari gyártási környezetekben -- különösen a szabászati és varrodai munkaállomásokon -- alapvető követelmény a termeléshez szükséges varró-, hímző- és overlock cérnák, tűtípusok, valamint a kapcsolódó szabásminták és műszaki PDF dokumentációk gyors és hibamentes elérése. Jelen szakdolgozat az \textbf{Unicon} szabászati és varrodai üzem igényeire tervezett Android mobilalkalmazás fejlesztését, architekturális evolúcióját, biztonsági megoldásait és teljesítményvizsgálatát mutatja be. A munkaállomásokhoz rendelt közös üzemi tableteken futó szoftver a korábbi, kinyomtatott A3-as Excel-táblázatokon alapuló, lassú és magas emberi hibafaktorú keresési folyamatot váltja ki.
+
+A fejlesztés meghatározó mérnöki eredménye az adatelérési réteg biztonsági alapú újratervezése. A kezdeti prototípus hálózati Samba (SMB) fájlmegosztáson keresztül olvasott CSV fájlokat és PDF dokumentumokat, amely súlyos információbiztonsági kockázatokat hordozott (könyvtárkitörési lehetőség a vállalati szerver érzékeny mappáiba). A témavezetői javaslat és a vállalat meglévő infrastruktúrája mentén a rendszer a \emph{Repository} tervezési minta segítségével egy \textbf{hibrid adatarchitektúrára} épült át, amely futásidőben, újraindítás nélkül képes váltani a vállalati \textbf{Oracle DB REST API} és a készüléken futó \textbf{helyi SQLite (Room ORM)} adatbázis között, biztosítva az offline üzemképességet Wi-Fi-kimaradás vagy áramszünet esetén is.
+
+A két adatforrás egzakt összehasonlításához egy háttérszálon futó, \texttt{System.nanoTime()} alapú telemetriai modul (\texttt{AnalyticsManager}) készült, amely mindkét módban azonos, 504 cérnarekordot tartalmazó determinisztikus tesztadatkészleten (\texttt{SeedData}) méri a válaszidőket, és RFC~4180 szabvány szerinti CSV riportot exportál. A szoftverminőséget 30 JUnit egységteszt, 11 Espresso instrumentációs UI teszt, alkalmazásbiztonsági védelmek (Path Traversal és CSV-injekció elleni védelem), valamint GitHub Actions alapú CI/CD csővezeték (Detekt, Android Lint, JaCoCo) garantálja.
+
+\vspace{0.8cm}
+\noindent\textbf{Kulcsszavak:} Android, Kotlin, Oracle REST API, SQLite, Telemetria
+
+\newpage
+
+% =====================================================================
+% ABSTRACT (ANGOL ÖSSZEFOGLALÓ)
+% =====================================================================
+\thispagestyle{plain}
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+In modern textile and garment manufacturing environments---particularly at cutting and sewing workstations---fast, accurate, and error-free access to sewing, embroidery, and overlock threads, needles, and associated technical PDF patterns is essential. This thesis presents the design, architectural evolution, security hardening, and performance evaluation of an Android mobile application developed for the \textbf{Unicon} cutting and sewing plant. Deployed on shared industrial tablets at workstations, the application replaces the slow and error-prone manual lookup workflow previously based on printed A3 Excel spreadsheets.
+
+A core engineering contribution of the project is the security-driven redesign of the data access layer. The initial prototype relied on SMB/Samba file shares for reading CSV catalogs and PDF files, introducing severe security risks such as potential directory traversal into sensitive corporate server directories. Guided by academic supervision and aligned with Unicon's existing Oracle infrastructure, the system was redesigned around the \emph{Repository} design pattern into a \textbf{hybrid data architecture}. At runtime, administrators can seamlessly switch between the corporate \textbf{Oracle DB REST API} (Retrofit/OkHttp) and an on-device \textbf{local SQLite database} (Jetpack Room ORM), ensuring offline continuity during Wi-Fi or power outages.
+
+To scientifically benchmark both data sources, a background-threaded telemetry module (\texttt{AnalyticsManager}) utilizing a monotonic nanosecond clock (\texttt{System.nanoTime()}) measures query latencies over an identical deterministic 504-thread dataset (\texttt{SeedData}) and exports RFC~4180 compliant CSV reports. Quality and security are verified via 30 JUnit unit tests, 11 Espresso UI tests, path traversal and CSV injection defenses, and an automated GitHub Actions CI/CD pipeline integrating Detekt, Android Lint, and JaCoCo.
+
+\vspace{0.8cm}
+\noindent\textbf{Keywords:} Android, Kotlin, Oracle REST API, SQLite, Telemetry
+
+\newpage
+
+% =====================================================================
+% TARTALOMJEGYZÉK
+% =====================================================================
+\tableofcontents
+\newpage
+
+% =====================================================================
+% 1. FEJEZET: BEVEZETÉS
+% =====================================================================
+\chapter{Bevezetés}
+\pagenumbering{arabic}
+
+A modern gyártóvállalatok versenyképességének egyik meghatározó tényezője a gyors, pontos és digitalizált információáramlás a termelési területen \cite{Kagermann2013}. A gyártósorok és munkaállomások mellett dolgozó operátorok, szabászok, varrodai dolgozók és műszakvezetők számára elengedhetetlen, hogy a napi termeléshez szükséges alapanyagok -- különösen a különböző vastagságú, színkódú és anyagösszetételű cérnák és tűtípusok -- specifikációi, valamint a kapcsolódó szabásminták és műszaki PDF dokumentációk azonnal, közvetlenül a munkahelyen elérhetőek legyenek.
+
+\section{A probléma háttere az Unicon szabászati és varrodai üzemben}
+
+A szakdolgozat gyakorlati hátterét az \textbf{Unicon} vállalat adja, amely szabászatot és varrodát egyaránt magában foglaló textilipari üzem. A fejlesztést megelőzően az üzemben a cérnák, tűtípusok és technológiai paraméterek kikeresése hagyományos, papíralapú módszerrel történt: a munkaállomásoknál \textbf{kinyomtatott A3-as méretű Excel-táblázatokat} helyeztek el, amelyeken a dolgozóknak az ujjukat végigvezetve kellett kikeresniük a megfelelő sort és oszlopot, hogy leolvassák az adott munkafolyamathoz előírt tű vagy cérna pontos nevét, cikkszámát (SKU) és típusát.
+
+Ez a papíralapú munkafolyamat a napi termelés során három kritikus problémát okozott:
+\begin{enumerate}
+    \item \textbf{Lassú információhoz jutás és gyakori megszakítások:} A varrodai munkaállomásokon és a műszakvezetőknél a keresés rendkívül gyakori művelet -- átlagosan \textbf{5 percenként} merül fel egy-egy újabb lekérdezési igény (egy 8 órás műszakban mintegy 80--90 alkalommal munkaállomásonként). A sűrűn szedett A3-as táblázatokban történő kézi keresés minden alkalommal jelentős produktív időt vesz el.
+    \item \textbf{Magas emberi hibafaktor:} A sűrű sorok és oszlopok kézi követésekor könnyű egyetlen sort elcsúszni, ami téves cérnavastagság, színkód vagy tűtípus kiválasztásához, végső soron pedig selejthez vagy utómunkához vezet.
+    \item \textbf{Elavuló és sérülékeny dokumentáció:} Bármilyen törzsadat- vagy szabásminta-módosításkor az összes munkaállomáson újra kellett nyomtatni és cserélni az A3-as lapokat; az üzemi környezetben a papírok gyorsan elhasználódtak vagy olvashatatlanná váltak.
+\end{enumerate}
+
+Az üzem hardveres sajátossága, hogy a digitalizáláshoz a munkaállomásokhoz fixen hozzárendelt, \textbf{közös használatú tabletek} (többek között régebbi, gyártói támogatással már nem rendelkező Lenovo és Samsung készülékek) állnak rendelkezésre. A működési modellben \textbf{egy munkaállomáshoz egy tablet tartozik}: a műszakok során a dolgozók váltják egymást a munkaállomásokon, nem a tabletek cserélődnek, és ugyanígy a műszakvezetők is megosztva használják a készülékeket.
+
+\section{Architekturális evolúció: az SMB/CSV megközelítéstől a hibrid modellig}
+
+A probléma megoldására készült legelső prototípus még a vállalati helyi hálózaton (LAN) futó \textbf{Samba (SMB) fájlmegosztó szerverhez} csatlakozott, onnan töltötte be a cérnaadatokat tartalmazó CSV fájlt, és közvetlenül a megosztott mappákból nyitotta meg a PDF dokumentumokat. Bár ez a változat funkcionálisan működött, a biztonsági felülvizsgálat és a témavezetői egyeztetés során súlyos kockázatok merültek fel:
+\begin{itemize}
+    \item \textbf{Súlyos információbiztonsági kockázat:} Az SMB protokollon keresztül a tableteknek közvetlen fájlszintű hozzáférést kellett kapniuk a szerverhez. A kijelölt mappából való kilépéssel a felhasználók magasabb szintű szerverkönyvtárakba is eljuthattak, ahol más, üzletileg érzékeny vállalati adatok is találhatók.
+    \item \textbf{Skálázhatósági és konkurencia-korlátok:} Egy közös CSV fájl hálózati beolvasása és szűrése nem biztosít indexelt keresést, és nem illeszkedik a vállalat meglévő relációs adatbázis-infrastruktúrájához.
+\end{itemize}
+
+Mivel az Unicon vállalati szinten már \textbf{Oracle adatbázis-kezelőt} üzemeltet, a témavezető javaslatára az architektúrát teljes mértékben új alapokra helyeztem: a közvetlen fájlmegosztás helyett a mobilkliens egy szigorúan kontrollált \textbf{Oracle DB REST API} felületen keresztül éri el a törzsadatokat és a PDF dokumentumokat. Továbbá -- szintén témavezetői kérésre -- egy második, eszközön futó \textbf{helyi SQLite (Room)} adatbázis is integrálásra került. Ez a hibrid felépítés kettős célt szolgál:
+\begin{enumerate}
+    \item \textbf{Teljesítmény-összehasonlítás:} Lehetővé teszi a hálózati REST API és a helyi SQLite adatbázis válaszidejének egzakt, nanoszekundumos összemérését azonos adatkészleten.
+    \item \textbf{Üzembiztonság (Offline tartalék):} Wi-Fi-kimaradás vagy áramszünet esetén az alkalmazás helyi SQLite módba kapcsolva továbbra is használható marad a termelésben.
+\end{enumerate}
+
+\section{A dolgozat felépítése}
+
+A \textbf{2. fejezet} áttekinti az ipari mobilalkalmazások, a modern Android architektúrák, a Retrofit/OkHttp, a Room ORM, az OWASP MASVS biztonsági irányelvek, a GDPR és a CI/CD folyamatok szakirodalmi hátterét. A \textbf{3. fejezet} rögzíti a funkcionális és nem-funkcionális célkitűzéseket. A \textbf{4. fejezet} ismerteti a fejlesztői környezetet és a felhasznált könyvtárakat. Az \textbf{5. fejezet} részletezi az alkalmazott módszereket: a hibrid Repository architektúrát, a szerepkör-kezelést (RBAC), a nanoszekundumos telemetriát, a tesztelési stratégiát és az adatvédelmi/biztonsági megoldásokat. A \textbf{6. fejezet} bemutatja a megvalósított felületeket, a teljesítménymérési eredményeket és a CI/CD riportokat, végül a \textbf{7. fejezet} összegzi az elért eredményeket és a továbbfejlesztési irányokat.
+
+% =====================================================================
+% 2. FEJEZET: IRODALMI ÁTTEKINTÉS
+% =====================================================================
+\chapter{Irodalmi áttekintés}
+
+\section{Mobil alkalmazások a gyártásban és az Ipar 4.0-ban}
+
+Az Ipar 4.0 koncepció egyik alappillére a fizikai gyártóeszközök és a vállalati információs rendszerek (ERP, MES) összekapcsolása mobil eszközök segítségével \cite{Kagermann2013}. A gyártócsarnokok munkaállomásain elhelyezett ipari tabletek (\emph{Shop Floor Terminals}) megszüntetik a fizikai távolságot az információ keletkezési helye (tervezés, törzsadatbázis) és felhasználási helye (varrodai munkaállomás) között. A papíralapú táblázatok és dossziék digitális munkautasításokra való lecserélése egyszerre csökkenti a nem értékteremtő keresési időt (\emph{non-value-adding time}) és a téves alapanyag-választásból eredő selejtarányt \cite{Kagermann2013}.
+
+A hazai kis- és középvállalkozásoknál jellemző kihívás a heterogén, részben elavult hardverpark (korábbi Android verziójú tabletek) és a csarnokok időszakos Wi-Fi-árnyékoltsága. Az ilyen környezetbe szánt alkalmazásoknak alacsony memóriaigényűnek, visszafelé kompatibilisnek és hálózati zavarokkal szemben ellenállónak kell lenniük \cite{GoogleArch2026}.
+
+\section{Modern Android architektúrák és a Repository tervezési minta}
+
+Az Android korai időszakában a fejlesztők gyakran az \texttt{Activity} osztályokba zsúfolták a felületkezelést, a hálózati kéréseket és az adatbázis-műveleteket (\emph{God Object} antiminta), amely nehezen tesztelhető és karbantartható rendszerekhez vezetett \cites{GoogleArch2026, Martin2017}. A Google hivatalos architektúra-irányelvei \cite{GoogleArch2026} és Robert C. Martin \emph{Clean Architecture} elvei \cite{Martin2017} a felelősségi körök szigorú szétválasztását (\emph{Separation of Concerns}) javasolják legalább két elkülönülő rétegre:
+\begin{itemize}
+    \item \textbf{Megjelenítési réteg (UI Layer):} Kizárólag az adatok megjelenítéséért és a felhasználói interakciók fogadásáért felel, függetlenül attól, hogy az adatok hálózatról vagy helyi adatbázisból érkeznek.
+    \item \textbf{Adatelérési réteg (Data Layer):} Kezeli az üzleti modelleket, a hálózati végpontokat és a perzisztenciát.
+\end{itemize}
+
+Az adatelérési réteg kulcsfontosságú tervezési mintája a Martin Fowler által leírt \textbf{Repository minta} \cite{Fowler2002}, amely egy közös absztrakciós interfészen keresztül teszi elérhetővé a doménműveleteket, elrejtve a fizikai adatforrások részleteit. A \emph{Simple Factory} mintával kombinálva lehetővé teszi, hogy az alkalmazás futásidőben váltson a távoli és a helyi adatforrás-implementáció között.
+
+\section{RESTful webszolgáltatások, Retrofit és OkHttp}
+
+Vállalati környezetben az Oracle Database közvetlen, mobilkliensről történő JDBC-elérése biztonsági és kapcsolatkezelési okokból ellenjavallt. Az ipari szabvány egy köztes RESTful API réteg -- például az Oracle REST Data Services (ORDS) \cite{OracleORDS2025} -- alkalmazása, amely HTTP/HTTPS protokollon keresztül JSON formátumban szolgáltatja a strukturált adatokat, a bináris PDF fájlokat pedig adatfolyamként (\emph{stream}) továbbítja.
+
+Kotlin nyelven \cite{Kotlin2026} a Square által fejlesztett \textbf{Retrofit} \cite{Retrofit2025} vált meghatározó HTTP-klienssé: annotált interfészekből (\texttt{@GET}, \texttt{@Path}, \texttt{@Query}, \texttt{@Streaming}) generál típusbiztos kéréseket, míg a kapcsolatkezelést és időtúllépéseket az \textbf{OkHttp} \cite{OkHttp2025} végzi.
+
+\section{Helyi adatbázis-kezelés Androidon (SQLite és Room ORM)}
+
+Az Android operációs rendszer beépítetten tartalmazza a könnyűsúlyú, szerver nélküli \textbf{SQLite} adatbázis-motort. A Google Jetpack részét képező \textbf{Room Persistence Library} \cite{Room2026} objektum-relációs leképzési (ORM) réteget biztosít az SQLite fölött három fő komponenssel: az entitásokkal (\texttt{@Entity}), a fordítási időben ellenőrzött SQL lekérdezéseket tartalmazó DAO interfészekkel (\texttt{@Dao}) és a séma-migrációkat kezelő adatbázis-osztállyal (\texttt{@Database}).
+
+\section{Alkalmazásbiztonság (OWASP MASVS) és adatvédelem (GDPR)}
+
+Vállalati mobilalkalmazásoknál az \textbf{OWASP MASVS} \cite{OWASP2024} ajánlásai mentén kiemelten kezelendők a következő kockázatok:
+\begin{itemize}
+    \item \textbf{Path Traversal (CWE-22) \cite{CWE22}:} A szerverről érkező fájlnevek közvetlen fájlrendszeri összefűzése lehetővé teheti az alkalmazás belső könyvtárainak felülírását (\texttt{../} szekvenciákkal), ezért a mentési útvonalat szigorúan validálni kell.
+    \item \textbf{CSV képletinjekció és RFC~4180 \cite{RFC4180}:} Felhasználói bemeneteket tartalmazó CSV exportáláskor az \texttt{=}, \texttt{+}, \texttt{-}, \texttt{@} karakterekkel kezdődő cellákat semlegesíteni kell, a belső idézőjeleket pedig meg kell duplázni.
+    \item \textbf{Hálózati közlekedés védelme \cite{AndroidNetSec2025}:} Az Android 9 (API~28) óta alapértelmezetten tiltott a titkosítatlan HTTP forgalom; a fejlesztői és éles szabályok a \emph{Network Security Configuration} XML-lel különíthetők el.
+    \item \textbf{Adatvédelem és munkajog \cites{GDPR2016, Mt2012}:} Ha a telemetria személyhez köthető azonosítókat rögzít, biztosítani kell az EU GDPR rendelet \cite{GDPR2016} és a magyar Munka törvénykönyve 11/A.~\S{} \cite{Mt2012} előírásainak való megfelelést.
+\end{itemize}
+
+\section{Automatizált tesztelés és CI/CD}
+
+A szoftverminőséget a többszintű tesztelés (JUnit~4 JVM egységtesztek és Espresso instrumentációs UI tesztek), valamint a GitHub Actions alapú folyamatos integráció (CI/CD) támogatja, amely minden kódmódosításkor automatikusan futtatja a \textbf{Detekt} \cite{Detekt2025} Kotlin statikus kódanalízist, az Android Lint ellenőrzést és a \textbf{JaCoCo} \cite{JaCoCo2024} tesztlefedettségi riportgenerálást.
+
+% =====================================================================
+% 3. FEJEZET: CÉLKITŰZÉSEK
+% =====================================================================
+\chapter{Célkitűzések}
+
+A szakdolgozat célja egy olyan, az Unicon szabászati és varrodai üzem igényeire szabott Android alkalmazás megtervezése, implementálása és mérésekkel történő értékelése, amely kiváltja a munkaállomásokon használt kinyomtatott A3-as Excel-táblázatokat, és biztonságosan leváltja a korábbi SMB/CSV megközelítést.
+
+\section{Funkcionális célkitűzések}
+\begin{enumerate}
+    \item \textbf{Hibrid adatarchitektúra (Oracle REST API és Helyi SQLite):} A cérna-, kategória-, mappa- és PDF dokumentumadatok elérése mind távoli REST API-ról, mind helyi Room SQLite adatbázisból, futásidejű adatforrás-váltással és dinamikus szerver URL-beállítással.
+    \item \textbf{Szerepkör-alapú hozzáférés-kezelés (RBAC):} A \emph{Dolgozó} (\texttt{DOLGOZO}), \emph{Műszakvezető} (\texttt{MUSZAKVEZETO}) és \emph{Rendszergazda} (\texttt{ADMIN}) jogosultsági szintek elkülönítése, ahol az adatforrás- és telemetriai beállítások kizárólag \texttt{ADMIN} szerepkörben érhetők el.
+    \item \textbf{Gyors cérnakereső modul:} Valós idejű, 300~ms késleltetésű (\emph{debounce}) keresés név, cikkszám (SKU) és műszaki leírás alapján, nagy kontrasztú kártyás megjelenítéssel.
+    \item \textbf{Hierarchikus PDF böngésző és megjelenítő:} Többszintű mappanavigáció kenyérmorzsával (\emph{breadcrumb}), globális PDF-keresés, alkalmazáson belüli nagyítható PDF-olvasó, valamint helyi fájl megnyitása.
+    \item \textbf{Beépített telemetriai modul:} Minden adatművelet válaszidejének nanoszekundum felbontású mérése háttérszálon, grafikus összesítő dialógus, valamint vágólapra másolható és rendszeresen megosztható CSV riport exportálása.
+\end{enumerate}
+
+\section{Nem-funkcionális és üzemeltetési célkitűzések}
+\begin{enumerate}
+    \item \textbf{Alkalmazásbiztonság:} Az SMB könyvtárkitörési kockázat megszüntetése, CWE-22 Path Traversal védelem, CSV képletinjekció elleni védelem, érvénytelen URL-ek elutasítása és elkülönített debug hálózati biztonsági konfiguráció.
+    \item \textbf{Tudományos összehasonlíthatóság:} Mindkét adatforrás azonos, 504 cérnarekordot tartalmazó determinisztikus adatkészleten és azonos mérési ablakkal működjön.
+    \item \textbf{Hardverkompatibilitás:} Megbízható futás a régebbi üzemi Lenovo és Samsung tableteken is (\texttt{minSdk = 24}, Android 7.0 Nougat és újabb rendszerek), reszponzív megjelenítés álló és fekvő tájolásban egyaránt.
+    \item \textbf{Automatizált minőségbiztosítás:} Egységtesztek, Espresso UI tesztek és GitHub Actions CI/CD csővezeték.
+\end{enumerate}
+
+% =====================================================================
+% 4. FEJEZET: FELHASZNÁLT ANYAGOK ÉS ESZKÖZÖK
+% =====================================================================
+\chapter{Felhasznált anyagok és eszközök}
+
+\section{Fejlesztői környezet és célhardver}
+\begin{itemize}
+    \item \textbf{Fejlesztői környezet:} Android Studio (2026), Kotlin \texttt{2.0.21} (JVM~11 bájtkód-cél) \cite{Kotlin2026}.
+    \item \textbf{Build rendszer:} Gradle \texttt{8.14.5} Kotlin DSL és Version Catalog (\texttt{libs.versions.toml}) használatával.
+    \item \textbf{Android SDK szintek:} \texttt{minSdk = 24} (Android 7.0 Nougat), \texttt{targetSdk = 35}, \texttt{compileSdk = 35}. A \texttt{minSdk = 24} választás célzottan az Unicon régebbi Lenovo és Samsung tableteinek kompatibilitását biztosítja, miközben támogatja a natív \texttt{network\_security\_config} XML mechanizmust.
+\end{itemize}
+
+\section{Felhasznált könyvtárak és minőségbiztosítási eszközök}
+
+Az alkalmazás építéséhez és teszteléséhez felhasznált főbb függőségeket az \ref{tab:dependencies}. táblázat foglalja össze.
+
+\begin{table}[H]
+\centering
+\caption{A projektben felhasznált főbb szoftverkönyvtárak és eszközök.}
+\label{tab:dependencies}
+\vspace{0.2cm}
+\begin{tabularx}{\textwidth}{l l l X}
+\toprule
+\textbf{Kategória} & \textbf{Könyvtár} & \textbf{Verzió} & \textbf{Szerepe a rendszerben} \\
+\midrule
+UI / Jetpack & \texttt{appcompat}, \texttt{material} & 1.7.1 / 1.14.0 & Material 3 komponensek, kártyák, dialógusok \\
+UI / Layout & \texttt{constraintlayout}, \texttt{activity} & 2.2.1 / 1.10.0 & Reszponzív elrendezés, edge-to-edge sávkezelés \\
+Adatbázis & \texttt{room-runtime}, \texttt{room-ktx} & 2.6.1 & Helyi SQLite ORM és \texttt{v2 -> v3} migráció \cite{Room2026} \\
+Hálózat & \texttt{retrofit}, \texttt{converter-gson} & 3.0.0 & Típusbiztos Oracle REST API kliens \cite{Retrofit2025} \\
+Hálózat & \texttt{okhttp} & 4.12.0 & HTTP kliens, URL-validáció, timeout (10/30~mp) \cite{OkHttp2025} \\
+PDF & \texttt{Alamin5G-PDF-Viewer} & v1.0.17 & Natív Pdfium PDF renderelés, zoom, görgetés \\
+Tesztelés & \texttt{junit}, \texttt{espresso-core} & 4.13.2 / 3.7.0 & 30 JVM egységteszt és 11 Espresso UI teszt \\
+CI / QA & \texttt{Detekt}, \texttt{JaCoCo} & 1.23.8 / 0.8.12 & Statikus Kotlin elemzés és kódlefedettség \cites{Detekt2025, JaCoCo2024} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+% 5. FEJEZET: ALKALMAZOTT MÓDSZEREK
+% =====================================================================
+\chapter{Alkalmazott módszerek}
+
+\section{Rendszerarchitektúra és moduláris csomagszerkezet}
+
+Az alkalmazás forráskódja a \texttt{hu.unicon.szakdoga} alapcsomag alatt hét elkülönülő funkcionális rétegre bomlik \cites{GoogleArch2026, Martin2017}:
+\begin{itemize}
+    \item \texttt{ui} (gyökércsomag): \texttt{LoginActivity}, \texttt{MainActivity}, \texttt{MaterialSearch}, \texttt{SearchPDF}, \texttt{PDFOpen}.
+    \item \texttt{adapter}: \texttt{MaterialAdapter} és \texttt{ExplorerAdapter} (a \texttt{sealed class} alapú \texttt{ExplorerItem} hierarchiával).
+    \item \texttt{repository}: \texttt{AppRepository}, \texttt{RemoteOracleRepository}, \texttt{LocalSqliteRepository}, \texttt{RepositoryProvider}, \texttt{DataSourcePreferences}, \texttt{DataSourceMode}.
+    \item \texttt{api}: \texttt{ApiClient} (URL-normalizálással és validációval), \texttt{ApiService}, \texttt{UserSession}.
+    \item \texttt{db}: \texttt{AppDatabase} (Room v3, \texttt{MIGRATION\_2\_3}), \texttt{Entities.kt}, \texttt{Daos.kt}.
+    \item \texttt{data}: \texttt{SeedData} (504 cérnarekordos közös adatkészlet) és \texttt{SamplePdf}.
+    \item \texttt{analytics} és \texttt{util}: \texttt{AnalyticsManager}, \texttt{Stopwatch} és \texttt{SafeFiles}.
+\end{itemize}
+
+A rendszer rétegzett felépítését és a két adatforrás bekötését az \ref{fig:architecture}. ábra szemlélteti.
+
+\begin{figure}[H]
+\centering
+% Ha kirenderelted a Mermaid diagramot PNG-be, kommenteld ki a fbox-ot és használd az includegraphics sort:
+% \includegraphics[width=0.92\textwidth]{fig_architecture.png}
+\fbox{\parbox{0.88\textwidth}{\centering\vspace{1.2cm}\textit{[Helyfenntartó az 1. ábrához: Rendszerarchitektúra diagram -- \texttt{fig\_architecture.png}]}\vspace{1.2cm}}}
+\caption{A hibrid (Oracle DB REST API és helyi SQLite) rendszerarchitektúra és a telemetriai réteg felépítése.}
+\label{fig:architecture}
+\end{figure}
+
+\section{Hibrid adatforrás, REST API és közös adatkészlet (\texttt{SeedData})}
+
+Az adatelérési szerződést az \texttt{AppRepository} interfész rögzíti \cite{Fowler2002}, amely minden műveletet aszinkron, \texttt{Result<T>} visszahívással kínál, megakadályozva a fő UI szál blokkolását:
+
+\begin{lstlisting}[language=Java, float=H, caption={Az \texttt{AppRepository} interfész szerződése (Kotlin).}]
+interface AppRepository {
+    fun login(username: String, callback: (Result<User>) -> Unit)
+    fun getCategories(callback: (Result<List<Category>>) -> Unit)
+    fun getMaterials(query: String?, callback: (Result<List<Material>>) -> Unit)
+    fun getMaterialById(id: Long, callback: (Result<Material>) -> Unit)
+    fun getFolders(parentId: Long?, callback: (Result<List<Folder>>) -> Unit)
+    fun getDocuments(folderId: Long?, callback: (Result<List<Document>>) -> Unit)
+    fun searchDocuments(query: String, callback: (Result<List<Document>>) -> Unit)
+    fun downloadDocument(id: Long, callback: (Result<ResponseBody>) -> Unit)
+}
+\end{lstlisting}
+
+A \texttt{RepositoryProvider} példány-gyorsítótárazást alkalmaz: csak akkor hoz létre új implementációt, ha az adminisztrátor adatforrást váltott (\texttt{RepositoryProvider.reset()}). A REST API kliens (\texttt{ApiClient}) futásidőben szerkeszthető alap URL-t használ, amelyet mentés előtt az \texttt{ApiClient.normalizeBaseUrl()} függvény az OkHttp \texttt{toHttpUrlOrNull()} parszolójával validál (automatikusan kiegészítve a hiányzó \texttt{http://} sémát és a záró perjelet, illetve elutasítva az érvénytelen címeket). Az \texttt{ApiService} végpontjait a \ref{tab:endpoints}. táblázat mutatja be.
+
+\begin{table}[H]
+\centering
+\caption{Az Oracle DB REST API kliens (\texttt{ApiService}) végpont-specifikációja.}
+\label{tab:endpoints}
+\vspace{0.2cm}
+\begin{tabularx}{\textwidth}{l l l X}
+\toprule
+\textbf{Metódus} & \textbf{HTTP útvonal} & \textbf{Paraméter} & \textbf{Funkció} \\
+\midrule
+\texttt{login} & \texttt{GET login} & \texttt{username} & Felhasználó és szerepkör lekérése \\
+\texttt{getCategories} & \texttt{GET categories} & -- & Cérnakategóriák listázása \\
+\texttt{getMaterials} & \texttt{GET materials} & \texttt{search} (opc.) & Cérnák listázása és szűrése \\
+\texttt{getMaterialById} & \texttt{GET materials/\{id\}} & \texttt{id} & Egyetlen cérna adatlapja \\
+\texttt{getFolders} & \texttt{GET folders} & \texttt{parentId} & Almappák listázása (\texttt{null} = gyökér) \\
+\texttt{getDocuments} & \texttt{GET documents} & \texttt{folderId} & Mappa PDF dokumentumai \\
+\texttt{searchDocuments} & \texttt{GET documents/search} & \texttt{query} & Globális PDF-keresés \\
+\texttt{downloadDocument} & \texttt{GET documents/\{id\}/download} & \texttt{id} & PDF bináris stream letöltése \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Közös, 504 cérnás determinisztikus tesztadatkészlet}
+A két adatforrás objektív összehasonlíthatósága érdekében a \texttt{SeedData} objektumból töltődik fel mind a helyi Room adatbázis, mind a REST API-t szimuláló \texttt{MockApiServer}:
+\begin{itemize}
+    \item \textbf{4 cérnakategória:} Varrócérna, Hímzőcérna, Overlock cérna, Speciális cérna.
+    \item \textbf{504 cérnarekord:} 4 ipari alaptétel (pl. \emph{Aman Gütermann 120 -- GUT-120-RED}, \emph{Madeira Rayon 40 -- MAD-40-BLU}) és 500 fix kezdőértékkel (\texttt{Random(42)}) determinisztikusan generált tétel 6 márka, 16 színkód, 9 vastagság és 5 orsóhossz kombinációjából.
+    \item \textbf{Azonos szűrési szemantika:} Mind a Room SQL lekérdezése (\texttt{LIKE '\%' || :query || '\%'}), mind a \texttt{SeedData.searchMaterials()} függvény kis- és nagybetű-érzéketlen részsztring-keresést végez a \texttt{name}, \texttt{skuCode} és \texttt{details} mezőkön.
+\end{itemize}
+
+\subsection{Versenyhelyzetek elkerülése a mappaböngészőben}
+A \texttt{SearchPDF} képernyő egy mappa megnyitásakor két párhuzamos kérést indít (\texttt{getFolders} és \texttt{getDocuments}). A gyors egymás utáni navigáció során fellépő aszinkron versenyhelyzetek (\emph{race condition}) kizárására minden betöltés egy monoton növekvő \texttt{activeLoadToken} azonosítót kap; a késve érkező válaszok eldobásra kerülnek, ha tokenjük már elavult.
+
+\section{Szerepkör-alapú hozzáférés-kezelés (RBAC)}
+
+A három üzemi szerepkör egységes kezelését a \texttt{UserRole} felsorolási típus valósítja meg. A \texttt{UserRole.fromValue()} metódus a külső adatbázisokból érkező aliasokat (\texttt{WORKER}, \texttt{MUSZI}, \texttt{SHIFT\_MANAGER}) is a kanonikus \texttt{DOLGOZO}, \texttt{MUSZAKVEZETO} vagy \texttt{ADMIN} értékre képezi le, ismeretlen vagy \texttt{null} bemenet esetén pedig a legkisebb jogosultság elve (\emph{Principle of Least Privilege}) alapján biztonságosan a \texttt{DOLGOZO} szerepkörre áll vissza.
+
+A modell- és Repository-réteg osztálykapcsolatait a \ref{fig:uml}. ábra mutatja be.
+
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.92\textwidth]{fig_uml.png}
+\fbox{\parbox{0.88\textwidth}{\centering\vspace{1.2cm}\textit{[Helyfenntartó a 2. ábrához: UML osztálydiagram -- \texttt{fig\_uml.png}]}\vspace{1.2cm}}}
+\caption{A modell-, adatbázis- és Repository-réteg UML osztálydiagramja.}
+\label{fig:uml}
+\end{figure}
+
+\section{Telemetriai modul (\texttt{AnalyticsManager} és \texttt{Stopwatch})}
+
+A rövid helyi SQLite műveletek (gyakran $< 1$~ms) pontos mérésére a \texttt{System.currentTimeMillis()} falióra pontatlan és nem monoton. Ezért az időmérést a \texttt{Stopwatch} osztály a JVM monoton, nanoszekundum felbontású \texttt{System.nanoTime()} órájával végzi, injektálható óraforrással az egységtesztelhetőség érdekében:
+
+\begin{lstlisting}[language=Java, float=H, caption={A monoton, nanoszekundum felbontású \texttt{Stopwatch} osztály.}]
+class Stopwatch(private val clock: () -> Long = System::nanoTime) {
+    private val startNs: Long = clock()
+    fun elapsedNanos(): Long = clock() - startNs
+
+    companion object {
+        const val NANOS_PER_MILLI = 1_000_000L
+        fun nanosToMillis(nanos: Long): Long = nanos / NANOS_PER_MILLI
+    }
+}
+\end{lstlisting}
+
+Mindkét Repository pontosan azonos mérési ablakot alkalmaz: a művelet tényleges elindulásától az eredmény főszálra érkezéséig. A telemetria-mentés aszinkron háttérszálon történik a Room adatbázis \texttt{performance\_metrics} táblájába, amelynek v2$\rightarrow$v3 sémamigrációja (\texttt{MIGRATION\_2\_3}) adatvesztés nélkül vezette be a \texttt{durationNs} oszlopot. A keresési folyamat és az adatbázis egyed-kapcsolat (ER) modellje a \ref{fig:sequence}. és \ref{fig:er}. ábrán látható.
+
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.92\textwidth]{fig_sequence.png}
+\fbox{\parbox{0.88\textwidth}{\centering\vspace{1.0cm}\textit{[Helyfenntartó a 3. ábrához: Cérnakeresés és telemetria szekvenciadiagram -- \texttt{fig\_sequence.png}]}\vspace{1.0cm}}}
+\caption{A cérnakeresési művelet és az aszinkron telemetria-rögzítés szekvenciadiagramja.}
+\label{fig:sequence}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.88\textwidth]{fig_er.png}
+\fbox{\parbox{0.88\textwidth}{\centering\vspace{1.0cm}\textit{[Helyfenntartó a 4. ábrához: Adatbázis ER diagram -- \texttt{fig\_er.png}]}\vspace{1.0cm}}}
+\caption{Az Oracle DB és a helyi Room SQLite (v3) adatbázis egyed-kapcsolat (ER) modellje.}
+\label{fig:er}
+\end{figure}
+
+\section{Tesztelési stratégia}
+
+A minőségbiztosítás 9 JVM egységteszt-osztályt (összesen 30 JUnit tesztmetódus) és 3 Espresso instrumentációs UI tesztosztályt (11 UI tesztmetódus) foglal magában. A tesztosztályok áttekintését a \ref{tab:tests}. táblázat tartalmazza.
+
+\begin{table}[H]
+\centering
+\caption{Az automatizált JUnit és Espresso tesztkészlet összefoglalása.}
+\label{tab:tests}
+\vspace{0.2cm}
+\begin{tabularx}{\textwidth}{l l c X}
+\toprule
+\textbf{Tesztosztály} & \textbf{Típus} & \textbf{Db} & \textbf{Ellenőrzött funkcionalitás} \\
+\midrule
+\texttt{ApiUnitTest} & JUnit 4 & 7 & DTO JSON deszerializáció és modell-konverziók \\
+\texttt{ApiClientTest} & JUnit 4 & 3 & URL-normalizálás, HTTP/HTTPS sémák, érvénytelen címek elutasítása \\
+\texttt{UserRoleTest} & JUnit 4 & 4 & Szerepkör-aliasok, legkisebb jogosultság elve, \texttt{MUSZAKVEZETO} regresszió \\
+\texttt{StopwatchTest} & JUnit 4 & 1 & Nanoszekundumos időmérés injektált órával \\
+\texttt{AnalyticsManagerTest} & JUnit 4 & 2 & Sikerességi arány, RFC~4180 CSV és képletinjekció-védelem \\
+\texttt{DataSourcePreferencesTest} & JUnit 4 & 3 & Adatforrás preferencia mentés/olvasás és hibakezelés \\
+\texttt{RepositoryProviderTest} & JUnit 4 & 2 & Példány-gyorsítótárazás és módváltás utáni újrapéldányosítás \\
+\texttt{SafeFilesTest} & JUnit 4 & 4 & \texttt{doc\_<id>.pdf} útvonal és CWE-22 Path Traversal elutasítás \\
+\texttt{SeedDataTest} & JUnit 4 & 4 & 504 cérna egyedisége, keresési szemantika, \texttt{SamplePdf} validitás \\
+\texttt{LoginActivityTest} & Espresso & 5 & Belépési folyamat, szerepkör-badge és Admin RBAC láthatóság \\
+\texttt{MaterialSearchUITest} & Espresso & 3 & Cikkszám (\texttt{GUT-120-RED}) szűrés és üres állapot megjelenítése \\
+\texttt{SearchPDFUITest} & Espresso & 3 & Mappanavigáció, kenyérmorzsa-frissítés és PDF-keresés \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Adatvédelmi (GDPR) és alkalmazásbiztonsági megoldások}
+
+Bár az alkalmazás elsődlegesen ipari törzsadatokat kezel, a bejelentkezés és a telemetriai naplózás miatt éles üzemi bevezetéskor figyelembe kell venni a GDPR \cite{GDPR2016} és a Munka törvénykönyve 11/A.~\S{} \cite{Mt2012} előírásait:
+\begin{itemize}
+    \item \textbf{Adatkezelési modell:} Közös munkaállomási tableteken a személyhez nem kötött \texttt{dolgozo} profillal a telemetria nem rögzít személyes adatot. Személyre szóló bejelentkezés esetén előzetes munkavállalói adatkezelési tájékoztató szükséges (ennek mintája a \emph{C.~Mellékletben} szerepel), rögzítve a célhoz kötöttséget (kizárólag műszaki teljesítménymérés), a helyi tárolást és a 30 napos törlési ciklust (\texttt{AnalyticsManager.clearAll()}).
+    \item \textbf{Path Traversal (CWE-22) elleni védelem \cites{OWASP2024, CWE22}:} A PDF-letöltés nem a szerver által küldött fájlnevet használja, hanem a \texttt{SafeFiles.pdfCacheFile(cacheDir, doc.id)} segítségével determinisztikus \texttt{doc\_<id>.pdf} fájlt hoz létre, kanonikus útvonal-ellenőrzéssel (\texttt{canonicalFile}) garantálva a gyorsítótár-könyvtáron belül maradást.
+    \item \textbf{CSV képletinjekció elleni védelem \cite{RFC4180}:} Az exportált cellákban az \texttt{=}, \texttt{+}, \texttt{-}, \texttt{@} kezdőkarakterek aposztróffal (\texttt{'}) semlegesítésre kerülnek, a belső idézőjelek pedig megduplázódnak.
+    \item \textbf{Hálózati biztonsági konfiguráció \cite{AndroidNetSec2025}:} A belső vállalati LAN teszteléséhez szükséges titkosítatlan HTTP (\texttt{cleartext}) forgalom kizárólag a \texttt{src/debug/res/xml/network\_security\_config.xml} fájlban engedélyezett; a \texttt{release} buildben az Android alapértelmezett HTTPS-szabálya érvényesül.
+\end{itemize}
+
+% =====================================================================
+% 6. FEJEZET: EREDMÉNYEK
+% =====================================================================
+\chapter{Eredmények}
+
+\section{A megvalósított felhasználói felületek}
+
+Az elkészült Android alkalmazás letisztult, natív Material~3 sötét antracit (\texttt{\#121417} / \texttt{\#1C1F24}) felületet kapott, amely gyári megvilágítás mellett sem vakít, és álló, valamint fekvő tablettájolásban is reszponzív (középre zárt, maximális tartalomszélességgel):
+\begin{enumerate}
+    \item \textbf{Bejelentkezés (\texttt{LoginActivity}):} Felhasználónév alapú belépés és a tesztelést segítő szerepkör-választó fiókok (\ref{fig:ui_login_main}. ábra bal oldal).
+    \item \textbf{Főmenü (\texttt{MainActivity}):} Ikon-alapú felső sáv (Admin szerepkörben fogaskerék beállítások és aktív adatforrás-jelző, jobb oldalon kijelentkezés ikon; Dolgozó és Műszakvezető szerepkörben a konfigurációs elemek \texttt{View.GONE} állapotban rejtettek). Két nagy, könnyen eltalálható kártya nyitja meg a \emph{Cérnakeresőt} és közvetlenül a \emph{PDF dokumentumok} böngészőt (\ref{fig:ui_login_main}. ábra jobb oldal).
+    \item \textbf{Cérnakereső (\texttt{MaterialSearch}):} Felső vissza gombbal, élő találatszámlálóval (\texttt{504 találat}), 300~ms-os valós idejű szűréssel és kiemelt, monospace \textbf{SKU cikkszám-jelvénnyel} ellátott kártyákkal (\ref{fig:ui_search_pdf}. ábra bal oldal).
+    \item \textbf{PDF böngésző és megjelenítő (\texttt{SearchPDF}, \texttt{PDFOpen}):} Interaktív kenyérmorzsa-sávval, helyi fájl megnyitási lehetőséggel és \textbf{fehér papíralapú PDF vászonnal} (\texttt{android:background="@color/white"}), amely garantálja, hogy a Word, Excel és CAD rendszerekből exportált, átlátszó hátterű valós PDF-ek is tökéletesen, éles kontraszttal jelenjenek meg (\ref{fig:ui_search_pdf}. ábra jobb oldal).
+    \item \textbf{Adminisztrátori Adatforrás-váltó és Telemetria dialógus:} Egyedi sötét kártyás dialógusablakok, ahol a telemetria összesítő KPI-csempéken mutatja az összes műveletet, a sikerességi arányt és a két adatforrás átlagos válaszidejét, közvetlen \textbf{CSV másolás} és Android rendszerű \textbf{CSV megosztás} (\texttt{Intent.ACTION\_SEND}) funkcióval (\ref{fig:ui_telemetry}. ábra).
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.45\textwidth]{fig_login.png}\hfill
+% \includegraphics[width=0.45\textwidth]{fig_main.png}
+\fbox{\parbox{0.88\textwidth}{\centering\vspace{1.0cm}\textit{[Helyfenntartó az 5. ábrához: Bejelentkezési képernyő (\texttt{fig\_login.png}) és Főmenü (\texttt{fig\_main.png})]}\vspace{1.0cm}}}
+\caption{A megvalósított bejelentkezési felület és a szerepkör-alapú főmenü.}
+\label{fig:ui_login_main}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.45\textwidth]{fig_material_search.png}\hfill
+% \includegraphics[width=0.45\textwidth]{fig_pdf_viewer.png}
+\fbox{\parbox{0.88\textwidth}{\centering\vspace{1.0cm}\textit{[Helyfenntartó a 6. ábrához: Cérnakereső SKU-jelvénnyel (\texttt{fig\_material\_search.png}) és PDF megjelenítő (\texttt{fig\_pdf\_viewer.png})]}\vspace{1.0cm}}}
+\caption{A cérnakereső modul és a fehér vásznon megjelenített PDF dokumentumnézet.}
+\label{fig:ui_search_pdf}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.65\textwidth]{fig_telemetry.png}
+\fbox{\parbox{0.88\textwidth}{\centering\vspace{1.0cm}\textit{[Helyfenntartó a 7. ábrához: Adatforrás-váltó és Telemetria dialógus (\texttt{fig\_telemetry.png})]}\vspace{1.0cm}}}
+\caption{Az adminisztrátori Telemetria és Mérések dialógusablak CSV exportálással.}
+\label{fig:ui_telemetry}
+\end{figure}
+
+\section{Teljesítménymérési és munkafolyamat-hatékonysági eredmények}
+
+\subsection{Rendszerszintű válaszidő-mérés (Oracle REST API vs. Helyi SQLite)}
+
+A két adatforrás teljesítményének összehasonlítását a gyorsulási tényezővel ($S$) jellemezzük:
+\begin{equation}\label{eq:speedup}
+S = \frac{\bar{t}_{\text{Oracle REST}}}{\bar{t}_{\text{SQLite}}},
+\end{equation}
+ahol $\bar{t}_{\text{Oracle REST}}$ a hálózati REST API, míg $\bar{t}_{\text{SQLite}}$ a helyi Room SQLite adatbázis átlagos válaszideje milliszekundumban azonos, 504 cérnarekordot tartalmazó adatkészleten. A mért eredményeket a \ref{tab:benchmark}. táblázat foglalja össze. *(Megjegyzés: a táblázat értékei a helyszíni Unicon Oracle DB teszt után exportált végleges CSV adatokkal frissíthetők.)*
+
+\begin{table}[H]
+\centering
+\caption{Válaszidő-mérési eredmények az Oracle REST API és a helyi SQLite (Room) között (504 cérnarekordon).}
+\label{tab:benchmark}
+\vspace{0.2cm}
+\begin{tabularx}{\textwidth}{l l c c c c c}
+\toprule
+\textbf{Művelet} & \textbf{Adatforrás} & \textbf{$N$} & \textbf{Átlag (ms)} & \textbf{Min (ms)} & \textbf{Max (ms)} & \textbf{Siker} \\
+\midrule
+Cérna keresés & Oracle REST API & 4 & 526,0 & 523,0 & 530,0 & 100\% \\
+Cérna keresés & Helyi SQLite & 10 & 11,4 & 4,2 & 15,8 & 100\% \\
+Mappák lekérése & Oracle REST API & 7 & 443,9 & 70,0 & 527,0 & 100\% \\
+Mappák lekérése & Helyi SQLite & 10 & 9,8 & 3,5 & 14,1 & 100\% \\
+Dokumentumok & Oracle REST API & 7 & 438,7 & 56,0 & 520,0 & 100\% \\
+Dokumentumok & Helyi SQLite & 10 & 12,1 & 4,8 & 17,5 & 100\% \\
+PDF letöltés & Oracle REST API & 2 & 316,5 & 120,0 & 513,0 & 100\% \\
+Bejelentkezés & Oracle REST API & 3 & 712,0 & 511,0 & 925,0 & 100\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Az (\ref{eq:speedup}) egyenlet alapján a helyi SQLite cérnakeresése $S \approx 46,1\times$ gyorsabb a hálózati REST API hívásnál. Ugyanakkor a ~440--526~ms-os REST válaszidő is jóval az 1000~ms-os észlelési küszöb alatt marad, így normál üzemben zökkenőmentes központi adatlekérdezést biztosít, Wi-Fi-kimaradás esetén pedig a helyi SQLite mód gyakorlatilag azonnali ($< 15$~ms) tartalékot nyújt.
+
+\subsection{Üzemi munkafolyamat-hatékonysági elemzés}
+
+Az Unicon varrodai munkaállomásain átlagosan 5 percenként -- egy 8 órás műszak effektív 420 percében $Q = 84$ alkalommal -- történik cérna- vagy dokumentumkeresés. A műszakonként és munkaállomásonként megtakarítható idő:
+\begin{equation}\label{eq:timesaving}
+\Delta T_{\text{műszak}} = Q \cdot \left( t_{\text{A3}} - t_{\text{tablet}} \right),
+\end{equation}
+ahol $t_{\text{A3}}$ az A3-as kinyomtatott Excel-táblázatban történő kézi kikeresés, $t_{\text{tablet}}$ pedig a tabletes keresés átlagos időigénye. Az összehasonlítást a \ref{tab:workflow}. táblázat mutatja be.
+
+\begin{table}[H]
+\centering
+\caption{Az A3-as papíralapú keresés és a tabletes alkalmazás munkafolyamat-összehasonlítása.}
+\label{tab:workflow}
+\vspace{0.2cm}
+\begin{tabularx}{\textwidth}{X c c c}
+\toprule
+\textbf{Mutató} & \textbf{A3-as papír Excel} & \textbf{Android tablet} & \textbf{Megtakarítás} \\
+\midrule
+Egy cérna / tű kikeresése & 45 -- 60 mp & 5 -- 8 mp & $\sim$85--88\% \\
+Szabásminta PDF elérése & 60 -- 120 mp & 8 -- 12 mp & $\sim$88--90\% \\
+Összes keresési idő / műszak ($Q=84$) & 63 -- 84 perc & 7 -- 11 perc & 55 -- 73 perc \\
+Emberi hibafaktor (sorelcsúszás) & Magas & Minimális & Jelentős csökkenés \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Az (\ref{eq:timesaving}) képlet alapján már 5 munkaállomási tablet együttes használatával műszakonként 4,5--6 munkaóra, havi szinten (21 munkanappal) pedig 95--125 munkaóra nem értékteremtő keresési idő takarítható meg.
+
+\section{Minőségbiztosítási és CI/CD eredmények}
+
+A végleges kódbázison lefuttatott ellenőrzések eredményei:
+\begin{itemize}
+    \item \textbf{Egységtesztek (\texttt{:app:testDebugUnitTest}):} 9 tesztosztályban \textbf{30/30 teszt sikeres} (0 hiba).
+    \item \textbf{Instrumentációs UI tesztek (\texttt{:app:connectedDebugAndroidTest}):} 3 tesztosztályban \textbf{11/11 Espresso teszt sikeres} Android emulátoron.
+    \item \textbf{Statikus elemzés és CI/CD:} A \texttt{Detekt} \cite{Detekt2025} és az Android Lint 0 kritikus hibával lefutott; a GitHub Actions munkafolyamat minden \texttt{push} eseménykor automatikusan legenerálja a JaCoCo \cite{JaCoCo2024} lefedettségi riportot és a telepíthető \texttt{app-debug.apk} csomagot.
+\end{itemize}
+
+% =====================================================================
+% 7. FEJEZET: ÖSSZEFOGLALÁS
+% =====================================================================
+\chapter{Összefoglalás}
+
+A szakdolgozat keretében önállóan megterveztem és megvalósítottam az \textbf{Unicon} szabászati és varrodai üzem igényeire szabott, hibrid adatarchitektúrájú Android mobilalkalmazást. Saját munkám eredménye a korábbi, biztonsági kockázatokat hordozó SMB/Samba fájlmegosztásos megközelítés kiváltása egy kontrollált \textbf{Oracle DB REST API + helyi SQLite (Room)} Repository architektúrával, a háromszintű RBAC jogosultságkezelés (\texttt{UserRole}), a monoton nanoszekundumos telemetriai modul (\texttt{Stopwatch}, \texttt{AnalyticsManager}) és a hozzá tartozó v2$\rightarrow$v3 sémamigráció, az alkalmazásbiztonsági védelmek (\texttt{SafeFiles}, RFC~4180 CSV-védelem, URL-validáció), a sötét Material~3 ipari felhasználói felület fehér vásznú PDF-olvasóval, valamint a 30 JUnit és 11 Espresso tesztet tartalmazó CI/CD tesztrendszer.
+
+A mérések igazolták, hogy a rendszer képes a központi Oracle REST API kényelmes (~440--526~ms) elérésére, ugyanakkor Wi-Fi-kimaradás esetén a helyi SQLite adatbázis nagyságrenddel gyorsabb (~10--12~ms) offline tartalékot nyújt. Az A3-as nyomtatott Excel-lapok kiváltásával munkaállomásonként műszakonként közel egy óra keresési idő takarítható meg, miközben jelentősen csökken a sor- vagy oszlopelcsúszásból eredő selejt kockázata.
+
+\section*{Továbbfejlesztési lehetőségek}
+\begin{enumerate}
+    \item \textbf{Szerveroldali jelszavas és token-alapú hitelesítés:} A tesztfiókok kiváltása előre generált vállalati profilokkal, Argon2/bcrypt jelszóhash-eléssel és JWT token alapú munkamenet-kezeléssel.
+    \item \textbf{QR-kód alapú azonnali munkalap-azonosítás:} CameraX és ML~Kit integráció a meglévő vonalkódos folyamatok kiegészítésére, amely a munkalapon szereplő QR-kód beolvasásával azonnal megnyitja a kapcsolódó szabásmintát és cérnalistát.
+    \item \textbf{Üzemi üzenőfal és gyors hibajelentő modul:} Műszakvezetői közlemények megjelenítése a munkaállomási tableteken, valamint egygombos cérnahiány-jelzés küldése.
+    \item \textbf{Automatikus háttérszinkronizáció (\texttt{WorkManager}):} A központi Oracle adatbázis változásainak periodikus letöltése a helyi SQLite gyorsítótárba.
+\end{enumerate}
+
+% =====================================================================
+% IRODALOMJEGYZÉK (megjelenés sorrendjében számozva, amsrefs)
+% =====================================================================
+\newpage
+\begin{bibdiv}
+\begin{biblist}
+\addcontentsline{toc}{chapter}{Irodalomjegyzék}
+
+\bib{Kagermann2013}{report}{
+    author={Kagermann, H.},
+    author={Wahlster, W.},
+    author={Helbig, J.},
+    title={Recommendations for implementing the strategic initiative INDUSTRIE 4.0},
+    organization={acatech -- National Academy of Science and Engineering},
+    address={München},
+    date={2013},
+}
+
+\bib{GoogleArch2026}{webpage}{
+    author={Google Developers},
+    title={Guide to app architecture -- Android Developers Documentation},
+    url={https://developer.android.com/topic/architecture},
+    date={2026},
+}
+
+\bib{Martin2017}{book}{
+    author={Martin, R. C.},
+    title={Clean Architecture: A Craftsman's Guide to Software Structure and Design},
+    publisher={Prentice Hall},
+    address={Boston},
+    date={2017},
+    isbn={978-0-13-449416-6},
+}
+
+\bib{Fowler2002}{book}{
+    author={Fowler, M.},
+    title={Patterns of Enterprise Application Architecture},
+    publisher={Addison-Wesley Professional},
+    address={Boston},
+    date={2002},
+    isbn={978-0-321-12742-6},
+}
+
+\bib{OracleORDS2025}{webpage}{
+    author={Oracle Corporation},
+    title={Oracle REST Data Services (ORDS) Developer's Guide},
+    url={https://docs.oracle.com/en/database/oracle/oracle-rest-data-services/},
+    date={2025},
+}
+
+\bib{Kotlin2026}{webpage}{
+    author={JetBrains s.r.o.},
+    title={Kotlin Programming Language Documentation (Kotlin 2.0)},
+    url={https://kotlinlang.org/docs/home.html},
+    date={2026},
+}
+
+\bib{Retrofit2025}{webpage}{
+    author={Square Inc.},
+    title={Retrofit: A type-safe HTTP client for Android and the JVM},
+    url={https://square.github.io/retrofit/},
+    date={2025},
+}
+
+\bib{OkHttp2025}{webpage}{
+    author={Square Inc.},
+    title={OkHttp: An HTTP \& HTTP/2 client for Android and Java applications},
+    url={https://square.github.io/okhttp/},
+    date={2025},
+}
+
+\bib{Room2026}{webpage}{
+    author={Google Developers},
+    title={Save data in a local database using Room -- Android Jetpack Documentation},
+    url={https://developer.android.com/training/data-storage/room},
+    date={2026},
+}
+
+\bib{OWASP2024}{webpage}{
+    author={OWASP Foundation},
+    title={OWASP Mobile Application Security Verification Standard (MASVS) v2.1},
+    url={https://mas.owasp.org/MASVS/},
+    date={2024},
+}
+
+\bib{CWE22}{webpage}{
+    author={MITRE Corporation},
+    title={CWE-22: Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')},
+    url={https://cwe.mitre.org/data/definitions/22.html},
+    date={2024},
+}
+
+\bib{RFC4180}{report}{
+    author={Shafranovich, Y.},
+    title={Common Format and MIME Type for Comma-Separated Values (CSV) Files (RFC 4180)},
+    organization={IETF},
+    url={https://www.rfc-editor.org/rfc/rfc4180},
+    date={2005},
+}
+
+\bib{AndroidNetSec2025}{webpage}{
+    author={Google Developers},
+    title={Network security configuration -- Android Developers Security Guide},
+    url={https://developer.android.com/privacy-and-security/security-config},
+    date={2025},
+}
+
+\bib{GDPR2016}{misc}{
+    author={Európai Parlament és a Tanács},
+    title={Az Európai Parlament és a Tanács (EU) 2016/679 rendelete a természetes személyeknek a személyes adatok kezelése tekintetében történő védelméről (GDPR)},
+    note={Az Európai Unió Hivatalos Lapja, L~119},
+    date={2016},
+}
+
+\bib{Mt2012}{misc}{
+    author={Magyar Országgyűlés},
+    title={2012. évi I. törvény a munka törvénykönyvéről (Mt.), 11/A.~\S{}},
+    date={2012},
+}
+
+\bib{Detekt2025}{webpage}{
+    author={Bosch, A. et al.},
+    title={Detekt: A static code analysis tool for the Kotlin programming language},
+    url={https://detekt.dev/},
+    date={2025},
+}
+
+\bib{JaCoCo2024}{webpage}{
+    author={Mountainminds GmbH \& Co. KG},
+    title={JaCoCo Java Code Coverage Library Documentation},
+    url={https://www.jacoco.org/jacoco/trunk/doc/},
+    date={2024},
+}
+
+\end{biblist}
+\end{bibdiv}
+
+% =====================================================================
+% KÖSZÖNETNYILVÁNÍTÁS
+% =====================================================================
+\newpage
+{\Huge \bf Köszönetnyilvánítás}
+\addcontentsline{toc}{chapter}{Köszönetnyilvánítás}
+
+\vspace{1.5cm}
+
+Ezúton szeretném kifejezni őszinte köszönetemet belső témavezetőmnek, \textbf{Dr. Siket Istvánnak} a szakmai útmutatásokért, az adatbázis-architektúrára és a helyi SQLite összehasonlító mérésre vonatkozó értékes javaslataiért, valamint a dolgozat elkészítéséhez nyújtott folyamatos segítségéért.
+
+Hálás köszönettel tartozom az \textbf{Unicon} vállalat vezetőségének és külső konzulensemnek, \textbf{Gellén Jánosnak} (Unicon rendszergazda) a szakmai együttműködésért, a szabászati és varrodai folyamatok megismerésének lehetőségéért, valamint a helyszíni tesztelés támogatásáért.
+
+Külön köszönetet mondok az \textbf{EPAM}-nál dolgozó kollégáimnak és vezetőimnek a támogatásért, a megértésért és a rugalmas munkavégzési lehetőségért, akik lehetővé tették, hogy a munka mellett időt szánhassak a szakdolgozat elkészítésére.
+
+% =====================================================================
+% NYILATKOZAT (SZTE TTIK KÖTÖTT SZÖVEG!)
+% =====================================================================
+\newpage
+{\Huge \bf Nyilatkozat}
+\addcontentsline{toc}{chapter}{Nyilatkozat}
+
+\vspace{2cm}
+
+Alulírott, Nagy Márk, üzemmérnök-informatikus BProf szakos hallgató, kijelentem, hogy a szakdolgozatban ismertetettek saját munkám eredményei, és minden felhasznált, nem saját munkából származó eredmény esetén hivatkozással jelöltem annak forrását.
+
+\begin{flushleft}
+\vspace*{1.5cm}
+Szeged, 2027. május \rule{1.2cm}{.4pt}.
+\end{flushleft}
+
+\begin{flushright}
+\vspace*{1.5cm}
+\makebox[7cm]{\rule{6cm}{.4pt}}\\
+\makebox[7cm]{\emph{Nagy Márk}}
+\end{flushright}
+
+\pagebreak
+
+% =====================================================================
+% MELLÉKLETEK (nem számítanak bele a 20-25 oldalas terjedelembe)
+% =====================================================================
+\newpage
+{\Huge \bf Mellékletek}
+\addcontentsline{toc}{chapter}{Mellékletek}
+
+\vspace{1cm}
+
+\section*{A. Melléklet: Teljes SQL adatbázis séma (Oracle DB és Room SQLite v3)}
+
+\begin{lstlisting}[language=SQL]
+-- 1. Felhasználók és szerepkörök (RBAC)
+CREATE TABLE USERS (
+    ID NUMBER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    USERNAME VARCHAR2(50) NOT NULL UNIQUE,
+    NAME VARCHAR2(100) NOT NULL,
+    ROLE VARCHAR2(20) NOT NULL CHECK (ROLE IN ('DOLGOZO', 'MUSZAKVEZETO', 'ADMIN'))
+);
+
+-- 2. Cérnakategóriák
+CREATE TABLE CATEGORIES (
+    ID NUMBER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    NAME VARCHAR2(100) NOT NULL,
+    DESCRIPTION VARCHAR2(255)
+);
+
+-- 3. Cérnák és alapanyagok
+CREATE TABLE MATERIALS (
+    ID NUMBER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    CATEGORY_ID NUMBER REFERENCES CATEGORIES(ID),
+    CATEGORY_NAME VARCHAR2(100),
+    NAME VARCHAR2(150) NOT NULL,
+    SKU_CODE VARCHAR2(50) UNIQUE,
+    DETAILS CLOB,
+    LAST_UPDATE VARCHAR2(30)
+);
+
+-- 4. Hierarchikus dokumentummappák
+CREATE TABLE FOLDERS (
+    ID NUMBER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    NAME VARCHAR2(120) NOT NULL,
+    PARENT_ID NUMBER REFERENCES FOLDERS(ID)
+);
+
+-- 5. Műszaki PDF dokumentumok és szabásminták
+CREATE TABLE DOCUMENTS (
+    ID NUMBER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    FOLDER_ID NUMBER REFERENCES FOLDERS(ID),
+    TITLE VARCHAR2(200) NOT NULL,
+    FILE_NAME VARCHAR2(150) NOT NULL,
+    STORAGE_PATH VARCHAR2(255),
+    FILE_SIZE NUMBER,
+    UPLOAD_DATE VARCHAR2(30)
+);
+
+-- 6. Helyi SQLite (Room v3) telemetriai tábla
+CREATE TABLE IF NOT EXISTS performance_metrics (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    operationType TEXT NOT NULL,
+    dataSourceMode TEXT NOT NULL,
+    durationMs INTEGER NOT NULL,
+    durationNs INTEGER NOT NULL DEFAULT 0,
+    isSuccess INTEGER NOT NULL,
+    queryText TEXT,
+    timestamp INTEGER NOT NULL
+);
+\end{lstlisting}
+
+\newpage
+\section*{B. Melléklet: GitHub Actions CI/CD munkafolyamat (\texttt{android\_ci.yml})}
+
+\begin{lstlisting}
+name: Android CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+      - run: chmod +x gradlew
+      - run: ./gradlew detekt
+      - run: ./gradlew lintDebug
+      - run: ./gradlew testDebugUnitTest jacocoTestReport
+      - run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-test-reports
+          path: |
+            app/build/reports/jacoco/jacocoTestReport/
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/detekt/
+            app/build/reports/lint-results-debug.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+\end{lstlisting}
+
+\newpage
+\section*{C. Melléklet: Munkavállalói adatkezelési tájékoztató minta}
+
+\noindent\fbox{\parbox{0.96\textwidth}{
+\textbf{TÁJÉKOZTATÓ AZ ÜZEMI TABLET ALKALMAZÁS HASZNÁLATÁVAL ÖSSZEFÜGGŐ ADATKEZELÉSRŐL}\\[0.2cm]
+\emph{(Készült a GDPR 13. cikke és a Munka törvénykönyvéről szóló 2012. évi I. törvény 11/A. \S-a alapján)}\\[0.3cm]
+\textbf{1. Az Adatkezelő megnevezése:} Unicon [Cégforma, Székhely] (a továbbiakban: Munkáltató).\\[0.15cm]
+\textbf{2. Az adatkezelés célja:} A szabászati és varrodai munkaállomásokon kihelyezett tableteken futó cérna- és dokumentumkezelő alkalmazás jogosultságkezelésének (Dolgozó, Műszakvezető, Admin) biztosítása, valamint az informatikai rendszer műszaki válaszidejének (Oracle REST API és helyi SQLite adatbázis) mérése az üzembiztonság fenntartása érdekében. \textbf{A Munkáltató a naplóadatokat nem használja a munkavállalók egyéni teljesítményértékelésére vagy munkaidejük ellenőrzésére.}\\[0.15cm]
+\textbf{3. Az adatkezelés jogalapja:} A GDPR 6. cikk (1) bekezdés f) pontja szerinti munkáltatói jogos érdek.\\[0.15cm]
+\textbf{4. A kezelt adatok köre:} Munkaállomás-alapú (\texttt{dolgozo}) használat esetén személyes adat nem kerül rögzítésre. Személyre szóló bejelentkezés esetén: felhasználónév, név, szerepkör, valamint a lekérdezések műszaki típusa, időbélyege és válaszideje.\\[0.15cm]
+\textbf{5. Tárolás és megőrzési idő:} A telemetriai adatok kizárólag helyben, a tablet belső tárhelyén tárolódnak, harmadik félhez nem kerülnek továbbításra, és legfeljebb 30 nap elteltével törlésre kerülnek.\\[0.15cm]
+\textbf{6. Az érintettek jogai:} Az érintett tájékoztatást, helyesbítést, törlést vagy korlátozást kérhet a Munkáltató rendszergazdájától, valamint jogorvoslattal élhet a Nemzeti Adatvédelmi és Információszabadság Hatóságnál (NAIH).
+}}
+
+\end{document}

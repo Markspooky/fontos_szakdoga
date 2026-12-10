@@ -1,6 +1,6 @@
 # SZEGEDI TUDOMÁNYEGYETEM
 ## Természettudományi és Informatikai Kar
-### Informatikai Intézet
+### Informatikai Intézet, Szoftverfejlesztés Tanszék
 
 \
 \
@@ -25,7 +25,7 @@
 \
 \
 Szeged  
-2026  
+2027  
 
 ---
 
@@ -39,9 +39,9 @@ A fejlesztés egyik legfontosabb mérnöki tanulsága és eredménye az adatelé
 
 A dolgozat részletesen bemutatja a beépített, háttérszálon futó **telemetriai és teljesítménymérő modult** (`AnalyticsManager`), amely a JVM monoton, nanoszekundum felbontású órájával (`System.nanoTime()`) rögzíti a műveletek válaszidejét és sikerességi arányát mindkét adatforrás esetében. A két adatforrás tisztességes összehasonlíthatósága érdekében mind a helyi SQLite adatbázis, mind a REST API-t szimuláló szerver azonos, 504 cérnarekordot tartalmazó determinisztikus tesztadatkészleten (`SeedData`) és azonos keresési szemantikával működik.
 
-A szoftverminőséget 27 JUnit egységteszt, 11 Espresso instrumentációs UI teszt, valamint egy GitHub Actions alapú folyamatos integrációs (CI/CD) csővezeték garantálja, amely minden kódfeltöltéskor automatikusan lefuttatja a Detekt statikus kódanalízist, az Android Lint ellenőrzést és a JaCoCo tesztlefedettségi riportgenerálást. A dolgozat külön fejezetben vizsgálja az alkalmazásbiztonsági intézkedéseket (Path Traversal és CSV-injekció elleni védelem, hálózati biztonsági konfiguráció) és az üzemi bevezetés adatvédelmi (GDPR és Munka törvénykönyve szerinti) szempontjait.
+A szoftverminőséget 30 JUnit egységteszt, 11 Espresso instrumentációs UI teszt, valamint egy GitHub Actions alapú folyamatos integrációs (CI/CD) csővezeték garantálja, amely minden kódfeltöltéskor automatikusan lefuttatja a Detekt statikus kódanalízist, az Android Lint ellenőrzést és a JaCoCo tesztlefedettségi riportgenerálást. A dolgozat külön fejezetben vizsgálja az alkalmazásbiztonsági intézkedéseket (Path Traversal és CSV-injekció elleni védelem, hálózati biztonsági konfiguráció) és az üzemi bevezetés adatvédelmi (GDPR és Munka törvénykönyve szerinti) szempontjait.
 
-**Kulcsszavak:** Android, Kotlin, Oracle DB REST API, SQLite, Room ORM, Repository tervezési minta, Telemetria, RBAC, Alkalmazásbiztonság, CI/CD
+**Kulcsszavak:** Android, Kotlin, Oracle REST API, SQLite, Telemetria
 
 ---
 
@@ -53,9 +53,9 @@ In modern textile and garment manufacturing environments—particularly at cutti
 
 A key engineering outcome of the project is the security-driven redesign of the data access architecture. While the initial prototype accessed CSV files and PDF documents directly over an SMB/Samba network share, this approach posed severe information security risks, allowing potential directory traversal into sensitive corporate server folders. Following academic supervisor guidance and aligning with the company's existing Oracle infrastructure, the system was redesigned around a **hybrid data architecture** using the *Repository* design pattern [1, 6]. The application seamlessly switches at runtime between a remote **Oracle DB REST API** (via Retrofit [3]) and an on-device **local SQLite database** (via Jetpack Room ORM [4]), without any changes to the presentation layer, ensuring operational continuity during Wi-Fi outages.
 
-The thesis also introduces a custom, background-threaded **telemetry and performance measurement module** (`AnalyticsManager`) using a monotonic nanosecond-resolution clock (`System.nanoTime()`) to benchmark query latencies across both data sources over an identical 504-record thread dataset (`SeedData`). Software quality and security are enforced through 27 JUnit unit tests, 11 Espresso UI tests, path traversal and CSV injection defenses, and an automated GitHub Actions CI/CD pipeline integrating Detekt, Android Lint, and JaCoCo coverage reporting.
+The thesis also introduces a custom, background-threaded **telemetry and performance measurement module** (`AnalyticsManager`) using a monotonic nanosecond-resolution clock (`System.nanoTime()`) to benchmark query latencies across both data sources over an identical 504-record thread dataset (`SeedData`). Software quality and security are enforced through 30 JUnit unit tests, 11 Espresso UI tests, path traversal and CSV injection defenses, and an automated GitHub Actions CI/CD pipeline integrating Detekt, Android Lint, and JaCoCo coverage reporting.
 
-**Keywords:** Android, Kotlin, Oracle DB REST API, SQLite, Room ORM, Repository Pattern, Telemetry, RBAC, Application Security, CI/CD
+**Keywords:** Android, Kotlin, Oracle REST API, SQLite, Telemetry
 
 ---
 
@@ -230,8 +230,8 @@ A szakdolgozat célja egy olyan, az Unicon szabászati és varrodai üzem igény
 - **Fejlesztői környezet (IDE):** Android Studio (2026)
 - **Programozási nyelv:** Kotlin 2.0.21 (JVM 11 bájtkód-céllal) [2]
 - **Build rendszer:** Gradle 8.14.5 (Kotlin DSL és Version Catalog `libs.versions.toml` használatával)
-- **Android SDK szintek:** `minSdk = 27` (Android 8.1 Oreo), `targetSdk = 35`, `compileSdk = 35`
-- **Célhardver környezet:** Az Unicon üzemben munkaállomásonként kihelyezett, közös használatú Lenovo és Samsung tabletek. *(Megjegyzés: amennyiben az üzemben Android 8.1-nél régebbi, pl. Android 5.0–7.x verziójú tabletekre is telepíteni kell az alkalmazást, a jelenlegi OkHttp 4.12 és Room 2.6 függőségek mellett a `minSdk` érték konfigurálhatóan API 21-ig csökkenthető a kód módosítása nélkül.)*
+- **Android SDK szintek:** `minSdk = 24` (Android 7.0 Nougat), `targetSdk = 35`, `compileSdk = 35`
+- **Célhardver környezet:** Az Unicon üzemben munkaállomásonként kihelyezett, közös használatú Lenovo és Samsung tabletek. A `minSdk = 24` beállítás támogatja a régebbi üzemi készülékeket, miközben biztosítja a natív `network_security_config` XML hálózati biztonsági mechanizmus működését.
 
 ## 5.2. Felhasznált könyvtárak és függőségek
 
@@ -723,7 +723,7 @@ A számítás jól mutatja, hogy már **5 munkaállomási tablet** esetén is m�
 ## 7.3. Minőségbiztosítási és CI/CD eredmények
 
 A szoftverminőség-ellenőrzési folyamat eredményei a végleges kódbázison:
-- **Egységtesztek (`./gradlew :app:testDebugUnitTest`):** 8 tesztosztályban összesen **27 tesztmetódus** futott le **100%-os sikerességgel (0 hiba)**.
+- **Egységtesztek (`./gradlew :app:testDebugUnitTest`):** 9 tesztosztályban összesen **30 tesztmetódus** futott le **100%-os sikerességgel (0 hiba)**.
 - **Instrumentációs UI tesztek (`./gradlew :app:connectedDebugAndroidTest`):** 3 tesztosztályban összesen **11 Espresso UI teszt** futott le **100%-os sikerességgel** Android emulátoron, beleértve a Room v2→v3 adatbázis-migráció éles ellenőrzését is.
 - **Statikus kódanalízis (`./gradlew :app:detekt` és `:app:lintDebug`):** A Detekt szabályrendszere alapján a kódbázis 0 kritikus hibával megfelel a Kotlin kódolási konvencióknak.
 - **CI/CD csővezeték:** A GitHub Actions munkafolyamat (`android_ci.yml`) minden `push` és `pull_request` eseménykor automatikusan előállítja a JaCoCo lefedettségi riportot, a Detekt és Lint jelentéseket (`qa-test-reports` artefaktum), valamint a telepíthető `app-debug.apk` csomagot.
@@ -788,11 +788,11 @@ Külön köszönetet mondok az **EPAM**-nál dolgozó kollégáimnak és vezető
 
 # 11. Nyilatkozat
 
-Alulírott, **Nagy Márk**, a Szegedi Tudományegyetem Természettudományi és Informatikai Kar Üzemmérnök-informatikus BProf szakos hallgatója kijelentem, hogy a *„Ipari cérna- és dokumentumkezelő Android alkalmazás fejlesztése hibrid (Oracle REST API és helyi SQLite) adatforrással és automatizált telemetriai teljesítményméréssel”* című szakdolgozat a saját önálló munkám eredménye. A dolgozat elkészítése során csak a megadott forrásokat használtam fel, és minden más szerzőtől vagy forrásból átvett részt a szakmai szabályoknak megfelelően pontos hivatkozással jelöltem. Tudomásul veszem, hogy a szakdolgozatot a Szegedi Tudományegyetem plágiumellenőrző rendszerrel vizsgálhatja.
+Alulírott, Nagy Márk, üzemmérnök-informatikus BProf szakos hallgató, kijelentem, hogy a szakdolgozatban ismertetettek saját munkám eredményei, és minden felhasznált, nem saját munkából származó eredmény esetén hivatkozással jelöltem annak forrását.
 
 \
 \
-Szeged, 2026. december [nap].
+Szeged, 2027. május [nap].
 
 \
 \
